@@ -1,0 +1,6 @@
+{
+  "appId": "com.tucklet.app",
+  "appName": "Tucklet",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
