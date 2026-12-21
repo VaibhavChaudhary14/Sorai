@@ -1,4 +1,4 @@
-import { TODAY_STR, TODAY_WEEK_IDX } from '../data/constants';
+import { TODAY_STR, TODAY_WEEK_IDX } from '../data/constants.js';
 
 const BRIEF_HABIT_REGEX = /\b(read|news|brief|briefs)\b/i;
 

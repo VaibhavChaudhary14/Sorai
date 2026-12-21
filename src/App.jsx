@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Component, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
@@ -12,6 +12,8 @@ import CheckinModal from './components/common/CheckinModal';
 import FieldsModal from './components/common/FieldsModal';
 import QuickAddModal from './components/common/QuickAddModal';
 import ActionModal from './components/common/ActionModal';
+import PasswordResetModal from './components/common/PasswordResetModal';
+import PrivacyModal from './components/common/PrivacyModal';
 import PetHouseDrawer from './components/pet/PetHouseDrawer';
 import MediaPickerModal from './components/media/MediaPickerModal';
 import Onboarding from './pages/Onboarding';
@@ -36,6 +38,8 @@ function AppShell() {
     if (activeModal === 'vision') return <MediaPickerModal />;
     if (activeModal === 'quickadd') return <QuickAddModal />;
     if (activeModal === 'action') return <ActionModal />;
+    if (activeModal === 'privacy') return <PrivacyModal />;
+    if (activeModal === 'passwordReset') return <PasswordResetModal />;
     return null;
   };
 
@@ -69,10 +73,9 @@ function AppShell() {
               </main>
 
               <BottomNav />
-
-              {renderModal()}
             </>
           )}
+          {renderModal()}
         </div>
 
         {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
@@ -83,15 +86,48 @@ function AppShell() {
   );
 }
 
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 t-bg">
+          <div className="neo-card rounded-3xl t-surface p-6 max-w-sm text-center space-y-3">
+            <div className="text-3xl">🐾</div>
+            <h1 className="font-serif font-bold text-xl">Something bumped into a snag</h1>
+            <p className="text-xs font-bold t-muted">Your data is safe. Reload to get back to your Sorai world.</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2 rounded-full t-a2 neo-btn-sm font-display font-bold text-xs"
+            >
+              Reload Sorai
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   const isWeb = !Capacitor.isNativePlatform();
   return (
-    <ThemeProvider>
-      <AppProvider>
-        <AppShell />
-        {isWeb && <Analytics />}
-        {isWeb && <SpeedInsights />}
-      </AppProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AppProvider>
+          <AppShell />
+          {isWeb && <Analytics />}
+          {isWeb && <SpeedInsights />}
+        </AppProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

@@ -1,17 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildCorsHeaders, escapeHtml } from "../_shared/security.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_TYPES = new Set(["welcome", "signin", "update"]);
 
 function buildTemplate(type: string, data: Record<string, unknown>) {
-  const userName = String(data.userName || "Friend").slice(0, 60);
-  const petName = String(data.petName || "Pip").slice(0, 40);
-  const morningTime = String(data.morningTime || "08:00").slice(0, 10);
-  const provider = String(data.provider || "email").slice(0, 30);
+  const userName = escapeHtml(String(data.userName || "Friend").slice(0, 60));
+  const petName = escapeHtml(String(data.petName || "Pip").slice(0, 40));
+  const morningTime = escapeHtml(String(data.morningTime || "08:00").slice(0, 10));
+  const provider = escapeHtml(String(data.provider || "email").slice(0, 30));
 
   if (type === "welcome") {
     return {
@@ -32,7 +29,7 @@ function buildTemplate(type: string, data: Record<string, unknown>) {
   }
 
   if (type === "signin") {
-    const timeStr = new Date().toUTCString();
+    const timeStr = escapeHtml(new Date().toUTCString());
     return {
       subject: `🔑 New sign-in to your Sorai account`,
       html: `
@@ -50,28 +47,22 @@ function buildTemplate(type: string, data: Record<string, unknown>) {
     };
   }
 
-  if (type === "update") {
-    const title = String(data.title || "What's New in Sorai").slice(0, 120);
-    const bodyText = String(data.message || "We shipped fresh improvements to your daily companion.").slice(0, 2000);
-    return {
-      subject: `✨ ${title}`,
-      html: `
-        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:2px solid #1e1e1e;border-radius:18px;background:#fffaf0;">
-          <h2 style="margin:0 0 10px;">✨ ${title}</h2>
-          <p style="font-size:15px;line-height:1.6;">${bodyText}</p>
-          <p style="font-size:12px;color:#666;margin-top:20px;">— Sorai</p>
-        </div>
-      `,
-    };
-  }
-
+  const title = escapeHtml(String(data.title || "What's New in Sorai").slice(0, 120));
+  const bodyText = escapeHtml(String(data.message || "We shipped fresh improvements to your daily companion.").slice(0, 2000));
   return {
-    subject: String(data.subject || "Sorai Update").slice(0, 140),
-    html: String(data.html || "<p>Hello from Sorai!</p>").slice(0, 20000),
+    subject: `✨ ${title}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:2px solid #1e1e1e;border-radius:18px;background:#fffaf0;">
+        <h2 style="margin:0 0 10px;">✨ ${title}</h2>
+        <p style="font-size:15px;line-height:1.6;">${bodyText}</p>
+        <p style="font-size:12px;color:#666;margin-top:20px;">— Sorai</p>
+      </div>
+    `,
   };
 }
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -98,7 +89,7 @@ Deno.serve(async (req: Request) => {
     const replyTo = Deno.env.get("RESEND_REPLY_TO") || "vaibhav14ry@gmail.com";
 
     if (!resendKey) {
-      return new Response(JSON.stringify({ error: "RESEND_API_KEY not configured" }), {
+      return new Response(JSON.stringify({ error: "Email service not configured" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -120,7 +111,15 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const tpl = buildTemplate(String(body.type || "custom"), body);
+    const emailType = String(body.type || "");
+    if (!ALLOWED_TYPES.has(emailType)) {
+      return new Response(JSON.stringify({ error: "Invalid email template type" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const tpl = buildTemplate(emailType, body);
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -139,8 +138,9 @@ Deno.serve(async (req: Request) => {
 
     const data = await res.json();
     if (!res.ok) {
-      return new Response(JSON.stringify({ error: "Resend API error", detail: data }), {
-        status: res.status,
+      console.error("Resend API error:", res.status);
+      return new Response(JSON.stringify({ error: "Failed to deliver email" }), {
+        status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -149,7 +149,8 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: "Failed to send email", detail: String(err) }), {
+    console.error("send-email error:", err);
+    return new Response(JSON.stringify({ error: "Failed to send email" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

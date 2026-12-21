@@ -25,9 +25,12 @@ export default function TodayPage() {
 
   const featured =
     newsBriefs.find((n) => state.myFields.includes(n.category) && !state.readBriefsToday.ids.includes(n.id)) ||
-    newsBriefs[0];
-  const featCat = NEWS_CATEGORIES.find((c) => c.id === featured.category) || { acc: 't-a4', icon: '✨' };
-  const featBody = state.newsLength === '30' ? featured.short30 : featured.short60;
+    newsBriefs[0] ||
+    null;
+  const featCat = featured
+    ? NEWS_CATEGORIES.find((c) => c.id === featured.category) || { acc: 't-a4', icon: '✨' }
+    : { acc: 't-a4', icon: '✨' };
+  const featBody = featured ? (state.newsLength === '30' ? featured.short30 : featured.short60) : '';
 
   return (
     <div className="space-y-4 animate-pop">
@@ -118,6 +121,7 @@ export default function TodayPage() {
           </button>
         </div>
 
+        {featured && (
         <div className="relative mt-9">
           {/* Peeking Companion Mascot */}
           <div className="absolute -top-9 right-5 z-0 pointer-events-none">
@@ -155,6 +159,7 @@ export default function TodayPage() {
             </div>
           </PinnedCard>
         </div>
+        )}
       </section>
 
       {/* Mini Check-Off on curved logo arc rail (Screen 3 ref) */}

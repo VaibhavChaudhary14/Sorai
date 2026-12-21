@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { PET_ACCESSORIES, PET_PERSONALITIES, PET_SPECIES, PetAvatar } from '../../assets/pets';
 import { useApp } from '../../context/AppContext';
 import { spawnConfetti } from '../../services/helpers';
@@ -5,7 +6,8 @@ import { BlobBackdrop, SparkleStar } from '../common/ScrapbookDoodles';
 import Modal from '../common/Modal';
 
 export default function PetHouseDrawer() {
-  const { state, updateState, closeModal, showToast, replayOnboarding, signOut } = useApp();
+  const { state, updateState, closeModal, showToast, replayOnboarding, signOut, openModal, exportUserData, deleteUserAccount } = useApp();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const personality = PET_PERSONALITIES.find((p) => p.id === state.pet.personality);
   const bestStreak = state.habits.reduce((m, h) => Math.max(m, h.streak), 0);
 
@@ -128,6 +130,39 @@ export default function PetHouseDrawer() {
         <button type="button" onClick={signOut} className="py-2 rounded-full t-a1 neo-btn-sm text-xs font-display font-bold">
           🚪 Sign Out
         </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-2">
+        <button type="button" onClick={exportUserData} className="py-2 rounded-full t-surface-2 neo-btn-sm text-[11px] font-display font-bold">
+          📦 Export My Data
+        </button>
+        <button type="button" onClick={() => openModal('privacy')} className="py-2 rounded-full t-surface-2 neo-btn-sm text-[11px] font-display font-bold">
+          🔒 Privacy &amp; Terms
+        </button>
+      </div>
+
+      <div className="pt-2">
+        {!confirmDelete ? (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="w-full py-2 rounded-full t-surface-2 border-2 t-border text-[11px] font-display font-bold t-muted"
+          >
+            🗑️ Delete Account &amp; All Data
+          </button>
+        ) : (
+          <div className="p-2.5 rounded-2xl t-a1 border-2 t-border space-y-2">
+            <div className="text-[11px] font-display font-bold">Permanently delete your account and cloud data?</div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="py-1.5 rounded-full t-surface neo-btn-sm text-[11px] font-display font-bold">
+                Cancel
+              </button>
+              <button type="button" onClick={deleteUserAccount} className="py-1.5 rounded-full t-surface neo-btn-sm text-[11px] font-display font-bold">
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </Modal>
   );

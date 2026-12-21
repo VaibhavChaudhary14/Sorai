@@ -194,6 +194,10 @@ export function AppProvider({ children }) {
         loadedCloudUserRef.current = null;
         return;
       }
+      if (event === 'PASSWORD_RECOVERY') {
+        setActiveModal('passwordReset');
+        return;
+      }
       if (session?.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
         loadCloudProfile(session.user, event === 'SIGNED_IN', session.access_token || '');
       }
@@ -232,6 +236,8 @@ export function AppProvider({ children }) {
           my_fields: state.myFields || [],
           news_length: state.newsLength || '30',
           onboarded: !!state.onboarded,
+          consent_accepted_at: state.consentAcceptedAt || new Date().toISOString(),
+          age_confirmed: state.ageConfirmed ?? true,
           app_state: state,
         },
         { onConflict: 'user_id' }
@@ -675,6 +681,24 @@ export function AppProvider({ children }) {
     [showToast]
   );
 
+  const updatePassword = useCallback(
+    async (newPassword) => {
+      if (!isSupabaseConfigured || !supabase) {
+        showToast('Password update requires Supabase connection.');
+        return false;
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        showToast(error.message || 'Could not update password.');
+        return false;
+      }
+      closeModal();
+      showToast('Password updated successfully! 🔐');
+      return true;
+    },
+    [closeModal, showToast]
+  );
+
   const signOut = useCallback(async () => {
     closeModal();
     if (isSupabaseConfigured && supabase) {
@@ -686,6 +710,76 @@ export function AppProvider({ children }) {
     setObStep(1);
     setObAuthMode('signin');
   }, [closeModal]);
+
+  const exportUserData = useCallback(async () => {
+    if (!state) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      email: state.email,
+      profile: state.profile,
+      pet: state.pet,
+      habits: state.habits,
+      todos: state.todos,
+      transactions: state.transactions,
+      eventGoals: state.eventGoals,
+      trips: state.trips,
+      visions: state.visions,
+      dailyNotes: state.dailyNotes,
+      savedBriefs: state.savedBriefs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sorai-data-export-${TODAY_STR}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    if (isSupabaseConfigured && supabase) {
+      const { data } = await supabase.auth.getSession();
+      const uid = data?.session?.user?.id;
+      if (uid) {
+        await supabase.from('audit_logs').insert({
+          user_id: uid,
+          event_type: 'data_export',
+          metadata: { date: TODAY_STR },
+        }).catch(() => {});
+      }
+    }
+    showToast('Exported your Sorai data! 📦');
+  }, [showToast, state]);
+
+  const deleteUserAccount = useCallback(async () => {
+    if (!state) return;
+    if (isSupabaseConfigured && supabase) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData?.session?.access_token) {
+        const { error } = await supabase.functions.invoke('delete-account');
+        if (error) {
+          showToast('Could not delete cloud account. Try signing in again.');
+          return false;
+        }
+      }
+      await supabase.auth.signOut().catch(() => {});
+    }
+
+    const email = activeEmail || state.email;
+    if (email && accounts[email]) {
+      const nextAccs = { ...accounts };
+      delete nextAccs[email];
+      setAccounts(nextAccs);
+      saveAccounts(nextAccs);
+    }
+    sessionStorage.clear();
+    persistActiveEmail(null);
+    setActiveEmailState(null);
+    setState(null);
+    closeModal();
+    setObStep(1);
+    setObAuthMode('signup');
+    showToast('Account and data permanently deleted.');
+    return true;
+  }, [accounts, activeEmail, closeModal, showToast, state]);
 
   // Global navigation & settings
   const switchTab = useCallback((id) => updateState({ activeTab: id }), [updateState]);
@@ -1456,9 +1550,12 @@ export function AppProvider({ children }) {
     signIn,
     signInWithGoogle,
     sendPasswordReset,
+    updatePassword,
     finishOnboarding,
     replayOnboarding,
     signOut,
+    exportUserData,
+    deleteUserAccount,
     // UI
     toastMsg,
     showToast,

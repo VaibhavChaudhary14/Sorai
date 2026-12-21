@@ -1,11 +1,26 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { sanitizeHttpUrl } from "../_shared/security.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://aisor.vercel.app",
+  "https://sorai-neon.vercel.app",
+  "http://localhost:5173",
+  "http://localhost:4173",
+  "capacitor://localhost",
+  "http://localhost",
+]);
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : "https://aisor.vercel.app";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 
 const RSS_FEEDS: Record<string, { url: string; source: string }[]> = {
   "AI & Tech": [
@@ -87,7 +102,7 @@ async function fetchRssItems(url: string, source: string, category: string) {
         block.match(/<description[^>]*>([\s\S]*?)<\/description>/i) ||
         block.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i);
       const title = stripXml(titleMatch?.[1] || "").slice(0, 140);
-      const link = stripXml(linkMatch?.[1] || "").slice(0, 400);
+      const link = sanitizeHttpUrl(stripXml(linkMatch?.[1] || "").slice(0, 400));
       const snippet = stripXml(descMatch?.[1] || "").slice(0, 500);
       if (title && title.length > 8) {
         items.push({ category, title, source, source_url: link, snippet });
@@ -136,6 +151,7 @@ ${JSON.stringify(rawItems.map((it, idx) => ({ index: idx, category: it.category,
 }
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -147,9 +163,33 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Missing Authorization header" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const nvidiaKey = Deno.env.get("NVIDIA_LLM_API_KEY") || "";
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const {
+      data: { user },
+      error: authErr,
+    } = await userClient.auth.getUser();
+    if (authErr || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
     const body = await req.json().catch(() => ({}));
@@ -211,8 +251,8 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ briefs: combined, cached: false }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: "Failed to load daily briefs", detail: String(err) }), {
+  } catch {
+    return new Response(JSON.stringify({ error: "Failed to load daily briefs" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
