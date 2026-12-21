@@ -10,14 +10,14 @@ export default function PrivacyModal() {
         <div className="p-3 rounded-2xl t-surface-2 border-2 t-border space-y-1">
           <div className="font-display font-bold uppercase text-[10px]">1. What We Collect &amp; Why</div>
           <p className="t-muted font-medium">
-            Sorai stores your email, display name, pet customization, morning reflection time, selected news topics, habits, tasks, budget entries, trips, and vision board items solely to run your personal workspace.
+            Sorai stores your email, display name, pet customization, morning reflection time, habits, tasks, budget entries, trips, and vision board items solely to run your personal workspace.
           </p>
         </div>
 
         <div className="p-3 rounded-2xl t-surface-2 border-2 t-border space-y-1">
           <div className="font-display font-bold uppercase text-[10px]">2. Storage &amp; Sub-Processors</div>
           <p className="t-muted font-medium">
-            Data is encrypted in transit (HTTPS/TLS) and at rest. Sub-processors: <strong>Supabase</strong> (auth &amp; Postgres database), <strong>Vercel</strong> (web hosting), <strong>NVIDIA NIM</strong> (pet reflections &amp; news summaries), and <strong>Resend</strong> (account &amp; reflection emails).
+            Data is encrypted in transit (HTTPS/TLS) and at rest. Sub-processors: <strong>Supabase</strong> (auth &amp; Postgres database), <strong>Vercel</strong> (web hosting), <strong>NVIDIA NIM</strong> (pet reflections), and <strong>Resend</strong> (account &amp; reflection emails).
           </p>
         </div>
 

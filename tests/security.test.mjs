@@ -5,7 +5,7 @@ import { normalizeDailyState } from '../src/services/sync.js';
 
 test('normalizeDailyState rolls over previous day into yesterdaySnapshot', () => {
   const prev = {
-    readBriefsToday: { date: '2020-01-01', ids: ['n1', 'n2'] },
+    lastActiveDate: '2020-01-01',
     habits: [
       { id: 'h1', name: 'Drink Water', completedToday: true, weekHistory: [true] },
       { id: 'h2', name: 'Walk', completedToday: false, weekHistory: [false] },
@@ -26,15 +26,12 @@ test('normalizeDailyState rolls over previous day into yesterdaySnapshot', () =>
   assert.deepEqual(next.yesterdaySnapshot.habitsMissed, ['Walk']);
   assert.equal(next.yesterdaySnapshot.todosDone, 1);
   assert.deepEqual(next.yesterdaySnapshot.todosPending, ['Pending task']);
-  assert.equal(next.yesterdaySnapshot.briefsRead, 2);
   assert.equal(next.yesterdaySnapshot.spentAmount, 250);
   assert.equal(next.habits[0].completedToday, false);
-  assert.deepEqual(next.readBriefsToday.ids, []);
 });
 
 test('Edge Functions do not allow wildcard CORS or leak raw error details', () => {
   const fns = [
-    'supabase/functions/daily-news/index.ts',
     'supabase/functions/pet-reflection/index.ts',
     'supabase/functions/send-email/index.ts',
     'supabase/functions/delete-account/index.ts',
@@ -51,6 +48,17 @@ test('send-email and pet-reflection escape HTML before sending Resend emails', (
   const petSrc = fs.readFileSync('supabase/functions/pet-reflection/index.ts', 'utf8');
   assert.match(sendEmailSrc, /escapeHtml/);
   assert.match(petSrc, /escapeHtml/);
+});
+
+test('All AI and email Edge Functions enforce fail-closed rate limiting', () => {
+  const sharedSrc = fs.readFileSync('supabase/functions/_shared/security.ts', 'utf8');
+  assert.match(sharedSrc, /consumeRateLimit/);
+  assert.equal(sharedSrc.includes('catch {\n    return true;'), false, 'Rate limiter must fail closed');
+  for (const fn of ['pet-reflection', 'send-email']) {
+    const src = fs.readFileSync(`supabase/functions/${fn}/index.ts`, 'utf8');
+    assert.match(src, /consumeRateLimit/, `${fn} must enforce consumeRateLimit`);
+    assert.match(src, /buildCorsHeaders/, `${fn} must use buildCorsHeaders`);
+  }
 });
 
 test('Client bundle code contains no hardcoded API keys', () => {

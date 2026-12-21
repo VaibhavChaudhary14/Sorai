@@ -50,8 +50,8 @@ export default function PetHouseDrawer() {
               <div className="text-[9px] font-display font-bold uppercase mt-0.5">Streak 🔥</div>
             </div>
             <div className="t-a3 border-2 t-border rounded-2xl py-2 px-1 shadow-[2px_2px_0px_var(--shadow)]">
-              <div className="font-serif font-bold text-lg leading-none">{state.readBriefsToday.ids.length}</div>
-              <div className="text-[9px] font-display font-bold uppercase mt-0.5">Briefs 📰</div>
+              <div className="font-serif font-bold text-lg leading-none">{state.todos.filter((t) => t.done).length}</div>
+              <div className="text-[9px] font-display font-bold uppercase mt-0.5">Tasks ✅</div>
             </div>
           </div>
 

@@ -23,11 +23,11 @@ export default function Onboarding() {
   const StepComponent = STEP_COMPONENTS[obStep] || Auth;
 
   const petGreeting = {
-    2: `Hi ${obDraft.name || 'friend'}! Pick who's joining your pocket—and dress me up! 🐾`,
-    3: `Ooh I love being ${obDraft.petName}! Tell me all about your daily vibe, ${obDraft.name || 'friend'}! ✨`,
-    4: 'Awesome! What should we put on your dashboard & news feed? 📰',
+    2: `Hi ${obDraft.name || 'friend'}! Pick who's joining your pocket and dress me up! 🐾`,
+    3: `Ooh I love being ${obDraft.petName}! Tell me about your daily vibe, ${obDraft.name || 'friend'}! ✨`,
+    4: 'Awesome! What should we put on your dashboard? ✨',
     5: "Let's set your budget, starter habits, and plant your very first big dream! 🌱",
-    6: 'Tap any theme below—watch our whole world transform live! 🎨',
+    6: 'Tap any theme below to watch our whole world change live! 🎨',
     7: 'Ta-da! Your personalized Sorai Passport is ready! 🎉',
   };
 

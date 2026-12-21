@@ -15,7 +15,6 @@ export const MANTRAS = [
 ];
 
 export const ALL_MODULES = [
-  'Short News Briefs',
   'Habit Tracker',
   'To-Do List',
   'Money & Budgets',
@@ -24,7 +23,7 @@ export const ALL_MODULES = [
   'Daily AI Pet Notes',
 ];
 
-export const HABIT_PRESETS = ['Drink 2L Water', 'Read 3 Briefs', '20m Walk', 'Deep Work 1h', 'Journal 5m', 'No Doomscroll'];
+export const HABIT_PRESETS = ['Drink 2L Water', 'Read 10 Pages', '20m Walk', 'Deep Work 1h', 'Journal 5m', 'No Doomscroll'];
 export const DREAM_PRESETS = ['Visit Kyoto 🌸', 'Launch Side Project 🚀', 'Save Peace Fund 🏦', 'Run a 10K 🏃'];
 export const MOODS = [
   ['Fired Up', '🔥'],

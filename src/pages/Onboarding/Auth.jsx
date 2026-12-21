@@ -39,7 +39,7 @@ export default function Auth() {
           </span>
         </h1>
         <p className="text-xs font-bold t-muted mt-1 leading-snug max-w-[260px]">
-          Short news, habits, money, trips &amp; vision boards — ready to bloom?
+          Habits, money, trips, and vision boards. Ready to start?
         </p>
       </div>
 
@@ -102,9 +102,12 @@ export default function Auth() {
       {obAuthMode === 'signup' ? (
         <form onSubmit={handleSignup} className="neo-sketch rounded-3xl t-surface p-4 space-y-3">
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">What&apos;s your name?</label>
+            <label htmlFor="signup-name" className="block text-[11px] font-display font-bold uppercase mb-1">What&apos;s your name?</label>
             <input
+              id="signup-name"
+              name="name"
               type="text"
+              autoComplete="name"
               required
               value={obDraft.name}
               onChange={(e) => setObDraft((prev) => ({ ...prev, name: e.target.value }))}
@@ -113,9 +116,12 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Email</label>
+            <label htmlFor="signup-email" className="block text-[11px] font-display font-bold uppercase mb-1">Email</label>
             <input
+              id="signup-email"
+              name="email"
               type="email"
+              autoComplete="email"
               required
               value={obDraft.email}
               onChange={(e) => setObDraft((prev) => ({ ...prev, email: e.target.value }))}
@@ -124,9 +130,12 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Password (min 12 chars)</label>
+            <label htmlFor="signup-password" className="block text-[11px] font-display font-bold uppercase mb-1">Password (min 12 chars)</label>
             <input
+              id="signup-password"
+              name="password"
               type="password"
+              autoComplete="new-password"
               required
               minLength={12}
               value={obDraft.pin}
@@ -135,8 +144,10 @@ export default function Auth() {
               className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
-          <label className="flex items-start gap-2 text-[11px] font-medium t-muted cursor-pointer">
+          <label htmlFor="signup-consent" className="flex items-start gap-2 text-[11px] font-medium t-muted cursor-pointer">
             <input
+              id="signup-consent"
+              name="consent"
               type="checkbox"
               required
               checked={consentChecked}
@@ -162,9 +173,12 @@ export default function Auth() {
       ) : (
         <form onSubmit={handleSignin} className="neo-sketch rounded-3xl t-surface p-4 space-y-3">
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Email</label>
+            <label htmlFor="signin-email" className="block text-[11px] font-display font-bold uppercase mb-1">Email</label>
             <input
+              id="signin-email"
+              name="email"
               type="email"
+              autoComplete="email"
               required
               value={siEmail}
               onChange={(e) => setSiEmail(e.target.value)}
@@ -173,9 +187,12 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Password</label>
+            <label htmlFor="signin-password" className="block text-[11px] font-display font-bold uppercase mb-1">Password</label>
             <input
+              id="signin-password"
+              name="password"
               type="password"
+              autoComplete="current-password"
               required
               value={siPin}
               onChange={(e) => setSiPin(e.target.value)}

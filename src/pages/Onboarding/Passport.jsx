@@ -43,9 +43,9 @@ export default function Passport() {
             </span>
           </div>
           <div className="flex justify-between pr-12">
-            <span className="t-muted font-bold">News Style</span>
+            <span className="t-muted font-bold">Modules</span>
             <span className="font-display font-bold">
-              &lt;{obDraft.newsLength}w • {obDraft.myFields.length} fields
+              {obDraft.modules.length} selected
             </span>
           </div>
           <div className="flex justify-between pr-12">

@@ -1,7 +1,11 @@
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://aisor.vercel.app",
+  "https://sorai-neon.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "http://localhost:4173",
   "capacitor://localhost",
   "http://localhost",
 ];
@@ -46,5 +50,39 @@ export function sanitizeHttpUrl(rawUrl: unknown): string {
     return "";
   } catch {
     return "";
+  }
+}
+
+/**
+ * Atomic, fail-closed per-user and global daily rate limiter backed by Postgres RPC.
+ * Always derives userId from verified JWT (never from request body).
+ */
+export async function consumeRateLimit(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  userId: string,
+  action: string,
+  userLimit: number,
+  globalLimit: number
+): Promise<boolean> {
+  if (!supabaseUrl || !serviceRoleKey || !userId || !action) {
+    return false;
+  }
+  try {
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+    const { data, error } = await admin.rpc("consume_rate_limit", {
+      p_user_id: userId,
+      p_action: action,
+      p_user_limit: userLimit,
+      p_global_limit: globalLimit,
+    });
+    if (error) {
+      console.error("Rate limit RPC error:", error.message);
+      return false;
+    }
+    return data === true;
+  } catch (err) {
+    console.error("Rate limit unexpected error:", err);
+    return false;
   }
 }

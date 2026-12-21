@@ -9,7 +9,6 @@ import SplashScreen from './components/common/SplashScreen';
 import Toast from './components/common/Toast';
 import ThemesModal from './components/common/ThemesModal';
 import CheckinModal from './components/common/CheckinModal';
-import FieldsModal from './components/common/FieldsModal';
 import QuickAddModal from './components/common/QuickAddModal';
 import ActionModal from './components/common/ActionModal';
 import PasswordResetModal from './components/common/PasswordResetModal';
@@ -18,7 +17,6 @@ import PetHouseDrawer from './components/pet/PetHouseDrawer';
 import MediaPickerModal from './components/media/MediaPickerModal';
 import Onboarding from './pages/Onboarding';
 import TodayPage from './pages/TodayPage';
-import BriefsPage from './pages/BriefsPage';
 import DoPage from './pages/DoPage';
 import MoneyPage from './pages/MoneyPage';
 import PlanPage from './pages/PlanPage';
@@ -34,7 +32,6 @@ function AppShell() {
     if (activeModal === 'themes') return <ThemesModal />;
     if (activeModal === 'pethouse') return <PetHouseDrawer />;
     if (activeModal === 'checkin') return <CheckinModal />;
-    if (activeModal === 'fields') return <FieldsModal />;
     if (activeModal === 'vision') return <MediaPickerModal />;
     if (activeModal === 'quickadd') return <QuickAddModal />;
     if (activeModal === 'action') return <ActionModal />;
@@ -61,8 +58,6 @@ function AppShell() {
               <main id="main-content" className="flex-1 overflow-y-auto px-4 pt-3.5 pb-24 no-scrollbar">
                 {state.activeTab === 'today' ? (
                   <TodayPage />
-                ) : state.activeTab === 'briefs' ? (
-                  <BriefsPage />
                 ) : state.activeTab === 'do' ? (
                   <DoPage />
                 ) : state.activeTab === 'money' ? (

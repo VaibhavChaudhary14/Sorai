@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CURRENCIES, TODAY_STR, TODAY_WEEK_IDX } from '../data/constants';
-import { NEWS_LIBRARY } from '../data/news';
 import {
   ACCOUNTS_KEY,
   SESSION_KEY,
@@ -12,12 +11,11 @@ import {
 } from '../services/storage';
 import {
   normalizeDailyState,
-  syncBriefsToHabits,
   syncPackingToTodos,
   syncPotToVisions,
   withSyncMeta,
 } from '../services/sync';
-import { fetchDailyNewsBriefs, generatePetReflection } from '../services/gemini';
+import { generatePetReflection } from '../services/gemini';
 import { isMorningReflectionDue, scheduleMorningPetNotification } from '../services/notifications';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
 import { getPetQuip, spawnConfetti } from '../services/helpers';
@@ -39,7 +37,6 @@ const INITIAL_OB_DRAFT = {
   focus: 'Shipping Projects',
   mantra: 'Small joyful steps build big magic ✨',
   modules: [
-    'Short News Briefs',
     'Habit Tracker',
     'To-Do List',
     'Money & Budgets',
@@ -47,11 +44,9 @@ const INITIAL_OB_DRAFT = {
     'Vision Board',
     'Daily AI Pet Notes',
   ],
-  newsLength: '30',
-  myFields: ['AI & Tech', 'Design', 'Finance', 'Productivity'],
   currency: '₹',
   monthlyBudget: '35000',
-  starterHabits: ['Drink 2L Water', 'Read 3 Briefs', '20m Walk'],
+  starterHabits: ['Drink 2L Water', 'Read 10 Pages', '20m Walk'],
   customHabit: '',
   bigDream: '',
   firstGoalTitle: '',
@@ -82,9 +77,6 @@ export function AppProvider({ children }) {
   const [qaMode, setQaMode] = useState('todo');
   const [selectedMood, setSelectedMood] = useState('Fired Up');
   const [actionModal, setActionModal] = useState(null);
-  const [newsBriefs, setNewsBriefs] = useState(() => NEWS_LIBRARY);
-  const [isLoadingNews, setIsLoadingNews] = useState(false);
-  const [shuffledNewsOrder, setShuffledNewsOrder] = useState(() => NEWS_LIBRARY.map((n) => n.id));
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [petQuip, setPetQuip] = useState('');
   const [petCheerKey, setPetCheerKey] = useState(0);
@@ -109,20 +101,6 @@ export function AppProvider({ children }) {
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMsg(''), 2200);
   }, []);
-
-  const refreshNewsBriefs = useCallback(
-    async (fieldsOverride) => {
-      const cats = fieldsOverride || state?.myFields || [];
-      setIsLoadingNews(true);
-      const list = await fetchDailyNewsBriefs(cats);
-      if (Array.isArray(list) && list.length > 0) {
-        setNewsBriefs(list);
-        setShuffledNewsOrder(list.map((n) => n.id));
-      }
-      setIsLoadingNews(false);
-    },
-    [state?.myFields]
-  );
 
   // Sync Supabase auth session & load cloud profile on mount (once per user session)
   const loadedCloudUserRef = useRef(null);
@@ -233,8 +211,6 @@ export function AppProvider({ children }) {
           pet_name: state.pet?.name || 'Pip',
           pet_accessory: state.pet?.accessory || 'none',
           pet_personality: state.pet?.personality || 'hype',
-          my_fields: state.myFields || [],
-          news_length: state.newsLength || '30',
           onboarded: !!state.onboarded,
           consent_accepted_at: state.consentAcceptedAt || new Date().toISOString(),
           age_confirmed: state.ageConfirmed ?? true,
@@ -261,7 +237,6 @@ export function AppProvider({ children }) {
           todos_done: (state.todos || []).filter((t) => t.done).length,
           todos_total: (state.todos || []).length,
           todos_pending_titles: todosPending,
-          briefs_read: state.readBriefsToday?.ids?.length || 0,
           spent_amount: spentToday,
           mood: state.yesterdayCheckin?.mood || 'Fired Up',
           mood_emoji: state.yesterdayCheckin?.moodEmoji || '🔥',
@@ -274,13 +249,6 @@ export function AppProvider({ children }) {
     }, 1200);
     return () => clearTimeout(cloudSyncTimerRef.current);
   }, [state]);
-
-  // Fetch personalized daily news when onboarded or fields change
-  useEffect(() => {
-    if (state?.onboarded) {
-      refreshNewsBriefs(state.myFields);
-    }
-  }, [state?.onboarded, state?.email]);
 
   // Schedule Capacitor local notification when morningTime or pet name changes
   useEffect(() => {
@@ -499,8 +467,6 @@ export function AppProvider({ children }) {
         petPersonality: obDraft.petPersonality,
         theme: theme || 'cream',
         modules: obDraft.modules,
-        newsLength: obDraft.newsLength,
-        myFields: obDraft.myFields,
         currency: obDraft.currency,
         monthlyBudget: obDraft.monthlyBudget,
         starterHabits,
@@ -704,6 +670,13 @@ export function AppProvider({ children }) {
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut().catch(() => {});
     }
+    try {
+      localStorage.removeItem(ACCOUNTS_KEY);
+      sessionStorage.clear();
+    } catch {
+      // Ignore storage errors
+    }
+    setAccounts({});
     persistActiveEmail(null);
     setActiveEmailState(null);
     setState(null);
@@ -725,7 +698,6 @@ export function AppProvider({ children }) {
       trips: state.trips,
       visions: state.visions,
       dailyNotes: state.dailyNotes,
-      savedBriefs: state.savedBriefs,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -836,73 +808,7 @@ export function AppProvider({ children }) {
     return () => clearInterval(interval);
   }, [state, isGeneratingAI, generatePetDailyNote]);
 
-  // Briefs actions — AUTO-SYNCS to "Read N Briefs" Habit + Pet hearts!
-  const toggleSaveBrief = useCallback(
-    (id) => {
-      updateState((prev) => ({
-        ...prev,
-        savedBriefs: prev.savedBriefs.includes(id)
-          ? prev.savedBriefs.filter((x) => x !== id)
-          : [...prev.savedBriefs, id],
-      }));
-      showToast('Updated Saved Briefs 🔖');
-    },
-    [showToast, updateState]
-  );
-
-  const toggleReadBrief = useCallback(
-    (id, event) => {
-      let markedRead = false;
-      let autoHabitsDone = [];
-
-      updateState((prev) => {
-        const exists = prev.readBriefsToday.ids.includes(id);
-        markedRead = !exists;
-        const nextIds = exists
-          ? prev.readBriefsToday.ids.filter((x) => x !== id)
-          : [...prev.readBriefsToday.ids, id];
-
-        const synced = syncBriefsToHabits(prev, nextIds);
-        autoHabitsDone = synced.autoEvents;
-        return withSyncMeta(synced.state, markedRead ? 1 + autoHabitsDone.length : 0);
-      });
-
-      if (markedRead) {
-        triggerPetReaction('news');
-        spawnConfetti(event);
-        if (autoHabitsDone.length > 0) {
-          showToast(`Synced: ${autoHabitsDone[0]} 🔥`);
-        }
-      }
-    },
-    [showToast, triggerPetReaction, updateState]
-  );
-
-  const shuffleBriefs = useCallback(() => {
-    setShuffledNewsOrder((prev) => {
-      const next = [...prev];
-      for (let i = next.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [next[i], next[j]] = [next[j], next[i]];
-      }
-      return next;
-    });
-    showToast('Feed shuffled! 🔀');
-  }, [showToast]);
-
-  const toggleMyField = useCallback(
-    (id) => {
-      updateState((prev) => ({
-        ...prev,
-        myFields: prev.myFields.includes(id)
-          ? prev.myFields.filter((x) => x !== id)
-          : [...prev.myFields, id],
-      }));
-    },
-    [updateState]
-  );
-
-  // Habits & Todos — AUTO-SYNCS pet hearts & trip packing list!
+  // Habits & Todos - syncs pet hearts & trip packing list!
   const toggleHabit = useCallback(
     (id, event) => {
       let completed = false;
@@ -1010,9 +916,7 @@ export function AppProvider({ children }) {
           completedToday: false,
           weekHistory: [false, false, false, false, false, false, false],
         };
-        // Immediately auto-sync if this new habit tracks briefs already read today
-        const synced = syncBriefsToHabits({ ...prev, habits: [newHabit, ...prev.habits] }, prev.readBriefsToday.ids);
-        return synced.state;
+        return { ...prev, habits: [newHabit, ...prev.habits] };
       });
     },
     [updateState]
@@ -1581,15 +1485,6 @@ export function AppProvider({ children }) {
     // Global actions
     switchTab,
     cycleCurrency,
-    // News
-    newsBriefs,
-    isLoadingNews,
-    refreshNewsBriefs,
-    shuffledNewsOrder,
-    shuffleBriefs,
-    toggleSaveBrief,
-    toggleReadBrief,
-    toggleMyField,
     // Habits & Todos
     toggleHabit,
     deleteHabit,

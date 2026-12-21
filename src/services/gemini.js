@@ -1,6 +1,5 @@
 import { PET_PERSONALITIES } from '../assets/pets';
 import { TODAY_STR } from '../data/constants';
-import { NEWS_LIBRARY } from '../data/news';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 function buildSnapshot(state) {
@@ -40,7 +39,6 @@ function buildSnapshot(state) {
     todosDone: ySnap ? ySnap.todosDone : todos.filter((t) => t.done).length,
     todosTotal: ySnap ? ySnap.todosTotal : todos.length,
     todosPending,
-    briefsRead: ySnap ? ySnap.briefsRead : state.readBriefsToday?.ids?.length || 0,
     spentAmount,
     mood: ck.mood || 'Fired Up',
     moodEmoji: ck.moodEmoji || '🔥',
@@ -58,14 +56,14 @@ function buildOfflineReflection(state, snapshot) {
 
   const summary = `Yesterday you finished ${snapshot.habitsDone}/${snapshot.habitsTotal} habits and ${snapshot.todosDone}/${snapshot.todosTotal} tasks with ${snapshot.mood.toLowerCase()} energy (${snapshot.energy}/5).`;
   const keep = snapshot.habitsCompleted.length
-    ? [`Keep ${snapshot.habitsCompleted[0]} — it's building real momentum.`]
+    ? [`Keep doing ${snapshot.habitsCompleted[0]}. It's working well for you.`]
     : [`Keep showing up for your daily check-in.`];
   const improve = snapshot.habitsMissed.length
-    ? [`Improve consistency on "${snapshot.habitsMissed[0]}" by pairing it with your morning routine.`]
-    : [`Lock in your top 1 priority before checking messages.`];
+    ? [`Try pairing "${snapshot.habitsMissed[0]}" with your morning routine.`]
+    : [`Pick your top priority before checking messages.`];
   const drop = snapshot.todosPending.length > 2
     ? [`Drop or defer "${snapshot.todosPending[snapshot.todosPending.length - 1]}" so your list stays light.`]
-    : [`Drop perfectionism — small steps toward "${activeVision}" count.`];
+    : [`Drop perfectionism. Small steps toward "${activeVision}" still count.`];
 
   const toneLine =
     pObj.id === 'zen'
@@ -73,12 +71,12 @@ function buildOfflineReflection(state, snapshot) {
       : pObj.id === 'gremlin'
         ? `Rise and shine, ${userName}!`
         : pObj.id === 'witty'
-          ? `Morning briefing ready, ${userName}.`
+          ? `Morning check-in ready, ${userName}.`
           : `So proud of you, ${userName}!`;
 
   const fullNote = `${petName} here! ${toneLine} ${
     snapshot.win ? `Loved your win: "${snapshot.win}". ` : ''
-  }Keep what clicked yesterday, tweak one small thing, and let's make today count ✨🐾`;
+  }Keep what worked yesterday, adjust one small thing, and have a good day ✨🐾`;
 
   return {
     date: TODAY_STR,
@@ -115,33 +113,4 @@ export async function generatePetReflection(state) {
   }
 
   return buildOfflineReflection(state, snapshot);
-}
-
-/**
- * Fetches personalized daily news briefs from the Supabase Edge Function (RSS + Gemini).
- * Falls back to curated static library when offline or in Demo Mode.
- */
-export async function fetchDailyNewsBriefs(categories = []) {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase.functions.invoke('daily-news', {
-        body: { categories },
-      });
-      if (!error && Array.isArray(data?.briefs) && data.briefs.length > 0) {
-        return data.briefs.map((b) => ({
-          id: b.id,
-          category: b.category,
-          title: b.title,
-          source: b.source,
-          sourceUrl: b.source_url || '',
-          time: 'Today',
-          short30: b.short30,
-          short60: b.short60,
-        }));
-      }
-    } catch {
-      // Fall back to local library
-    }
-  }
-  return NEWS_LIBRARY;
 }

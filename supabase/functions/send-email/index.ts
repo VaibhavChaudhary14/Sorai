@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { buildCorsHeaders, escapeHtml } from "../_shared/security.ts";
+import { buildCorsHeaders, consumeRateLimit, escapeHtml } from "../_shared/security.ts";
 
 const ALLOWED_TYPES = new Set(["welcome", "signin", "update"]);
 
@@ -20,7 +20,7 @@ function buildTemplate(type: string, data: Record<string, unknown>) {
             Your companion <strong>${petName}</strong> is all settled in and ready to cheer you on.
           </p>
           <p style="font-size:14px;line-height:1.5;">
-            Every morning at <strong>${morningTime}</strong>, ${petName} will reflect on your previous day and share what to keep, improve, and drop—alongside your short news briefs.
+            Every morning at <strong>${morningTime}</strong>, ${petName} will reflect on your previous day and share what to keep, improve, and drop.
           </p>
           <p style="font-size:12px;color:#666;margin-top:20px;">Signed up via ${provider}. Questions? Just hit reply.</p>
         </div>
@@ -55,7 +55,7 @@ function buildTemplate(type: string, data: Record<string, unknown>) {
       <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;border:2px solid #1e1e1e;border-radius:18px;background:#fffaf0;">
         <h2 style="margin:0 0 10px;">✨ ${title}</h2>
         <p style="font-size:15px;line-height:1.6;">${bodyText}</p>
-        <p style="font-size:12px;color:#666;margin-top:20px;">— Sorai</p>
+        <p style="font-size:12px;color:#666;margin-top:20px;">- Sorai</p>
       </div>
     `,
   };
@@ -84,6 +84,7 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const resendKey = Deno.env.get("RESEND_API_KEY") || "";
     const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Sorai <onboarding@resend.dev>";
     const replyTo = Deno.env.get("RESEND_REPLY_TO") || "vaibhav14ry@gmail.com";
@@ -106,6 +107,14 @@ Deno.serve(async (req: Request) => {
     if (authErr || !user?.email) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const allowed = await consumeRateLimit(supabaseUrl, serviceRoleKey, user.id, "send_email", 10, 300);
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: "Email rate limit reached" }), {
+        status: 429,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

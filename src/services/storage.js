@@ -28,7 +28,6 @@ export function createDefaultAccountData(profile = {}) {
     },
     theme: profile.theme || 'cream',
     modules: profile.modules || [
-      'Short News Briefs',
       'Habit Tracker',
       'To-Do List',
       'Money & Budgets',
@@ -45,13 +44,7 @@ export function createDefaultAccountData(profile = {}) {
     visionScope: 'month',
     currency: profile.currency || '₹',
     monthlyBudget: Number(profile.monthlyBudget) || 0,
-
-    newsLength: profile.newsLength || '30',
-    newsCategory: 'All',
-    newsSearch: '',
-    myFields: profile.myFields || ['AI & Tech', 'Design', 'Finance', 'Productivity'],
-    savedBriefs: [],
-    readBriefsToday: { date: TODAY_STR, ids: [] },
+    lastActiveDate: TODAY_STR,
 
     yesterdayCheckin: {
       mood: '',
@@ -93,7 +86,7 @@ export function saveAccounts(accs, onError) {
   try {
     localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs));
   } catch {
-    if (onError) onError('Storage nearly full — try a smaller photo!');
+    if (onError) onError('Storage nearly full. Try a smaller photo!');
   }
 }
 

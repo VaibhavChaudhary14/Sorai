@@ -13,17 +13,6 @@ const NAV_ITEMS = [
     ),
   },
   {
-    id: 'briefs',
-    label: 'Briefs',
-    acc: 't-a4',
-    icon: (
-      <>
-        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z" />
-      </>
-    ),
-  },
-  {
     id: 'do',
     label: 'Do',
     acc: 't-a3',
@@ -58,9 +47,9 @@ export default function BottomNav() {
 
   return (
     <div className="absolute bottom-3 inset-x-3 z-30 flex items-center gap-2 pointer-events-none">
-      {/* Floating Rounded 5-Tab Pill Dock */}
+      {/* Floating Rounded 4-Tab Pill Dock */}
       <nav className="pointer-events-auto flex-1 t-surface border-[2.5px] t-border rounded-full shadow-[4px_4px_0px_var(--shadow)] px-1.5 py-1.5">
-        <div className="grid grid-cols-5 items-center">
+        <div className="grid grid-cols-4 items-center">
           {NAV_ITEMS.map((n) => {
             const active = state.activeTab === n.id;
             return (

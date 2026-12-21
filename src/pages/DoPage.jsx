@@ -175,11 +175,6 @@ export default function DoPage() {
                           <span>
                             🔥 {h.streak}d • {h.target}
                           </span>
-                          {h.autoSyncedFrom === 'briefs' && (
-                            <span className="px-1.5 py-0.2 rounded-full t-a4 border t-border t-ink text-[8.5px] font-display font-bold">
-                              Briefs Sync
-                            </span>
-                          )}
                         </div>
                       </div>
                     </button>

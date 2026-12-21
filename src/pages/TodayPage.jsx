@@ -3,11 +3,10 @@ import PinnedCard, { LinkStick, LogoArcRail, LogoSticksCluster } from '../compon
 import { ProgressRing, SquiggleMark } from '../components/common/ScrapbookDoodles';
 import DailyAINote from '../components/pet/DailyAINote';
 import { useApp } from '../context/AppContext';
-import { NEWS_CATEGORIES } from '../data/news';
-import { countWords, fmtMoney } from '../services/helpers';
+import { fmtMoney } from '../services/helpers';
 
 export default function TodayPage() {
-  const { state, newsBriefs, switchTab, toggleReadBrief, toggleHabit } = useApp();
+  const { state, switchTab, toggleHabit } = useApp();
 
   const hr = new Date().getHours();
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
@@ -17,20 +16,10 @@ export default function TodayPage() {
   const pct = total === 0 ? 0 : Math.round(((doneH + doneT) / total) * 100);
   const habitsPct = state.habits.length === 0 ? 0 : Math.round((doneH / state.habits.length) * 100);
   const todosPct = state.todos.length === 0 ? 0 : Math.round((doneT / state.todos.length) * 100);
-  const briefsPct = Math.min(100, Math.round((state.readBriefsToday.ids.length / 3) * 100));
   const bestStreak = state.habits.reduce((m, h) => Math.max(m, h.streak), 0);
   const totalSpent = state.transactions
     .filter((t) => t.type === 'expense')
     .reduce((s, t) => s + Number(t.amount), 0);
-
-  const featured =
-    newsBriefs.find((n) => state.myFields.includes(n.category) && !state.readBriefsToday.ids.includes(n.id)) ||
-    newsBriefs[0] ||
-    null;
-  const featCat = featured
-    ? NEWS_CATEGORIES.find((c) => c.id === featured.category) || { acc: 't-a4', icon: '✨' }
-    : { acc: 't-a4', icon: '✨' };
-  const featBody = featured ? (state.newsLength === '30' ? featured.short30 : featured.short60) : '';
 
   return (
     <div className="space-y-4 animate-pop">
@@ -90,11 +79,10 @@ export default function TodayPage() {
         </div>
 
         {/* Mini Progress Bars */}
-        <div className="grid grid-cols-3 gap-2 pt-2 border-t-2 border-dashed t-border">
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t-2 border-dashed t-border">
           {[
             ['Habits', habitsPct, 't-a3', 'do'],
             ['Tasks', todosPct, 't-a2', 'do'],
-            ['Briefs', briefsPct, 't-a4', 'briefs'],
           ].map(([lbl, p, acc, tab]) => (
             <button key={lbl} type="button" onClick={() => switchTab(tab)} className="text-left">
               <div className="flex items-center justify-between text-[10px] font-display font-bold mb-1">
@@ -109,58 +97,6 @@ export default function TodayPage() {
         </div>
         </PinnedCard>
       </div>
-
-      {/* Peeking Pet Featured Brief Card (Aptivo ref!) */}
-      <section className="pt-4 relative">
-        <div className="flex items-center justify-between mb-1.5 px-1">
-          <h3 className="font-serif font-bold text-base">
-            Top <span className="editorial-italic">brief</span> for you
-          </h3>
-          <button type="button" onClick={() => switchTab('briefs')} className="text-[11px] font-display font-bold underline">
-            All Briefs →
-          </button>
-        </div>
-
-        {featured && (
-        <div className="relative mt-9">
-          {/* Peeking Companion Mascot */}
-          <div className="absolute -top-9 right-5 z-0 pointer-events-none">
-            <PetAvatar species={state.pet.species} accessory={state.pet.accessory} sizeClass="w-12 h-12" />
-          </div>
-
-          <PinnedCard
-            as="article"
-            pin="corners"
-            stickColor="coral"
-            rimColor="coralLight"
-            tilt={-0.8}
-            className="relative z-10 t-surface p-3.5 pb-5"
-          >
-            <div className="flex items-center justify-between mb-1.5">
-              <span className={`pl-1 pr-2.5 py-0.5 rounded-full ${featCat.acc} border-[1.5px] t-border text-[10px] font-display font-bold inline-flex items-center gap-1`}>
-                <span className="w-4 h-4 rounded-full t-surface flex items-center justify-center text-[10px]">{featCat.icon}</span>
-                {featured.category}
-              </span>
-              <span className="text-[10px] font-display font-bold t-muted">{countWords(featBody)} words</span>
-            </div>
-            <h4 className="font-display font-bold text-sm leading-snug mb-1">{featured.title}</h4>
-            <p className="text-xs t-muted leading-relaxed mb-2.5">{featBody}</p>
-            <div className="flex justify-between items-center pt-2 border-t-2 border-dashed t-border">
-              <span className="text-[10px] font-bold t-muted">
-                {featured.source} • {featured.time}
-              </span>
-              <button
-                type="button"
-                onClick={(e) => toggleReadBrief(featured.id, e)}
-                className="px-3 py-1 mr-2 rounded-full t-a3 neo-btn-sm text-[10px] font-display font-bold"
-              >
-                {state.readBriefsToday.ids.includes(featured.id) ? '✓ Read' : 'Mark Read'}
-              </button>
-            </div>
-          </PinnedCard>
-        </div>
-        )}
-      </section>
 
       {/* Mini Check-Off on curved logo arc rail (Screen 3 ref) */}
       <section className="space-y-2 pt-1">
