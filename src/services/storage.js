@@ -1,13 +1,13 @@
 import { TODAY_STR } from '../data/constants';
 
-export const ACCOUNTS_KEY = 'tucklet_v3_accounts';
-export const SESSION_KEY = 'tucklet_v3_active_email';
+export const ACCOUNTS_KEY = 'doodledaily_v3_accounts';
+export const SESSION_KEY = 'doodledaily_v3_active_email';
 
 export function createDefaultAccountData(profile = {}) {
   const petName = profile.petName || 'Pip';
   const userName = profile.name || 'Friend';
   return {
-    email: profile.email || 'demo@tucklet.app',
+    email: profile.email || 'demo@doodledaily.app',
     pin: profile.pin || '1234',
     onboarded: !!profile.onboarded,
     profile: {
@@ -55,7 +55,7 @@ export function createDefaultAccountData(profile = {}) {
       mood: 'Fired Up',
       moodEmoji: '🔥',
       energy: 4,
-      win: 'Set up my personalized Tucklet world!',
+      win: 'Set up my personalized DoodleDaily world!',
       note: 'Ready for a creative, focused day.',
     },
     dailyNotes: [

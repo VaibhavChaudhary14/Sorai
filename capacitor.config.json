@@ -1,6 +1,6 @@
 {
-  "appId": "com.tucklet.app",
-  "appName": "Tucklet",
+  "appId": "com.doodledaily.app",
+  "appName": "DoodleDaily",
   "webDir": "dist",
   "bundledWebRuntime": false
 }

@@ -20,7 +20,7 @@ export default function TopBar() {
         </button>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="font-serif font-bold text-lg leading-none truncate">Tucklet</h1>
+            <h1 className="font-serif font-bold text-lg leading-none truncate">DoodleDaily</h1>
             <span className="px-1.5 py-0.5 text-[9px] font-display font-bold uppercase t-a5 border t-border rounded-md">
               {state.pet.name}
             </span>

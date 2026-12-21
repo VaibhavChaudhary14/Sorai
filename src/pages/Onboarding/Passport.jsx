@@ -14,7 +14,7 @@ export default function Passport() {
         <div className="flex items-center justify-between pb-3 mb-3 border-b-2 border-dashed t-border">
           <div>
             <span className="px-2 py-0.5 rounded-md t-a2 border t-border text-[9px] font-display font-bold uppercase">
-              Tucklet Passport
+              DoodleDaily Passport
             </span>
             <h2 className="font-serif font-bold text-2xl mt-1">{obDraft.name || 'Friend'}</h2>
             <div className="text-[11px] font-bold t-muted">
