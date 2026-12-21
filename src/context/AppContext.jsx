@@ -124,13 +124,18 @@ export function AppProvider({ children }) {
     [state?.myFields]
   );
 
-  // Sync Supabase auth session & load cloud profile on mount
+  // Sync Supabase auth session & load cloud profile on mount (once per user session)
+  const loadedCloudUserRef = useRef(null);
+  const skipNextCloudSyncRef = useRef(false);
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
     let mounted = true;
 
     const loadCloudProfile = async (user, isFreshSignIn = false, sessionToken = '') => {
       if (!user || !mounted) return;
+      if (!isFreshSignIn && loadedCloudUserRef.current === user.id) return;
+      if (isFreshSignIn && loadedCloudUserRef.current === user.id && !sessionToken) return;
+      loadedCloudUserRef.current = user.id;
       const { data: prof } = await supabase
         .from('user_profiles')
         .select('app_state, onboarded')
@@ -163,6 +168,7 @@ export function AppProvider({ children }) {
       }
 
       if (prof?.app_state && prof.onboarded && mounted) {
+        skipNextCloudSyncRef.current = true;
         const normalized = normalizeDailyState({ ...prof.app_state, email: user.email });
         setActiveEmailState(user.email);
         persistActiveEmail(user.email);
@@ -184,7 +190,11 @@ export function AppProvider({ children }) {
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
+      if (event === 'SIGNED_OUT') {
+        loadedCloudUserRef.current = null;
+        return;
+      }
+      if (session?.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
         loadCloudProfile(session.user, event === 'SIGNED_IN', session.access_token || '');
       }
     });
@@ -199,6 +209,10 @@ export function AppProvider({ children }) {
   const cloudSyncTimerRef = useRef(null);
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !state || !state.onboarded) return;
+    if (skipNextCloudSyncRef.current) {
+      skipNextCloudSyncRef.current = false;
+      return;
+    }
     clearTimeout(cloudSyncTimerRef.current);
     cloudSyncTimerRef.current = setTimeout(async () => {
       const { data } = await supabase.auth.getSession();

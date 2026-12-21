@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export const THEMES = [
   { id: 'cream',    name: 'Cream Paper',   mode: 'Light', bg: '#FAF3E3', card: '#FFFDF7', dot: '#EE6553', dot2: '#FCD353', dot3: '#5CE1B8' },
@@ -18,18 +18,23 @@ export function applyThemeToDom(themeId) {
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => document.documentElement.getAttribute('data-theme') || 'cream');
 
-  const applyTheme = (themeId) => {
+  const applyTheme = useCallback((themeId) => {
     const next = themeId || 'cream';
     setThemeState(next);
     applyThemeToDom(next);
-  };
+  }, []);
 
   useEffect(() => {
     applyThemeToDom(theme);
   }, [theme]);
 
+  const value = useMemo(
+    () => ({ theme, setTheme: applyTheme, applyTheme, themes: THEMES }),
+    [theme, applyTheme]
+  );
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme: applyTheme, applyTheme, themes: THEMES }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );
