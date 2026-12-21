@@ -1,8 +1,6 @@
-# DoodleDaily (Sorai)
+# Sorai
 
 A playful all-in-one personal companion app styled like a hand-drawn scrapbook, with bold borders, doodles, and tactile buttons. It combines daily bite-sized news, habit and task tracking, money management, trip planning, and a visual vision board guided by a customizable pet assistant.
-
-> Note: The package and Capacitor Android build currently use the name `sorai` (`com.sorai.app`).
 
 ## Features
 
@@ -127,4 +125,4 @@ Sync web assets into Capacitor:
 ```bash
 npm run cap:sync
 ```
-To build an APK without Android Studio, push to `main` (or trigger **Actions → Build Android APK** manually on GitHub). The workflow builds and uploads `DoodleDaily-Debug-APK`.
+To build an APK without Android Studio, push to `main` (or trigger **Actions → Build Android APK** manually on GitHub). The workflow builds and uploads `Sorai-Debug-APK`.
