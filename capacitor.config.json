@@ -1,6 +1,5 @@
 {
   "appId": "com.sorai.app",
   "appName": "Sorai",
-  "webDir": "dist",
-  "bundledWebRuntime": false
+  "webDir": "dist"
 }
