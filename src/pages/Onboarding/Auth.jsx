@@ -155,7 +155,7 @@ export default function Auth() {
               className="mt-0.5"
             />
             <span>
-              I confirm I am 18+ and agree to the{' '}
+              I agree to the{' '}
               <button
                 type="button"
                 onClick={() => openModal('privacy')}

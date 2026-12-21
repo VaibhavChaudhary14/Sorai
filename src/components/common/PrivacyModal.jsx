@@ -24,7 +24,7 @@ export default function PrivacyModal() {
         <div className="p-3 rounded-2xl t-surface-2 border-2 t-border space-y-1">
           <div className="font-display font-bold uppercase text-[10px]">3. Your Rights (DPDP Act 2025 / GDPR)</div>
           <p className="t-muted font-medium">
-            You must be 18+ to create an account. You can access, edit, export (JSON), or permanently delete your account and all cloud records anytime inside <strong>Pet House</strong>.
+            Users under the age of digital consent in their region must have parent or guardian permission to create an account. You can access, edit, export (JSON), or permanently delete your account and all cloud records anytime inside <strong>Pet House</strong>.
           </p>
         </div>
 
