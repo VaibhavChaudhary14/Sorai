@@ -2,12 +2,21 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { CURRENCIES, TODAY_STR, TODAY_WEEK_IDX } from '../data/constants';
 import { NEWS_LIBRARY } from '../data/news';
 import {
+  ACCOUNTS_KEY,
+  SESSION_KEY,
   createDefaultAccountData,
   getActiveEmail,
   loadAccounts,
   saveAccounts,
   setActiveEmail as persistActiveEmail,
 } from '../services/storage';
+import {
+  normalizeDailyState,
+  syncBriefsToHabits,
+  syncPackingToTodos,
+  syncPotToVisions,
+  withSyncMeta,
+} from '../services/sync';
 import { generatePetDailyNoteText } from '../services/gemini';
 import { getPetQuip, spawnConfetti } from '../services/helpers';
 import { useTheme } from './ThemeContext';
@@ -55,7 +64,7 @@ export function AppProvider({ children }) {
   const [state, setState] = useState(() => {
     const accs = loadAccounts();
     const em = getActiveEmail();
-    return em && accs[em] ? accs[em] : null;
+    return em && accs[em] ? normalizeDailyState(accs[em]) : null;
   });
 
   // Onboarding state
@@ -74,6 +83,7 @@ export function AppProvider({ children }) {
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [petQuip, setPetQuip] = useState('');
   const [petCheerKey, setPetCheerKey] = useState(0);
+  const [syncPulseKey, setSyncPulseKey] = useState(0);
 
   const [visionDraft, setVisionDraft] = useState({
     id: null,
@@ -92,8 +102,30 @@ export function AppProvider({ children }) {
   const showToast = useCallback((msg) => {
     setToastMsg(msg);
     clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastMsg(''), 2000);
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 2200);
   }, []);
+
+  // Cross-tab real-time localStorage auto-sync
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === ACCOUNTS_KEY) {
+        const latest = loadAccounts();
+        setAccounts(latest);
+        if (activeEmail && latest[activeEmail]) {
+          setState(normalizeDailyState(latest[activeEmail]));
+          setSyncPulseKey((k) => k + 1);
+        }
+      } else if (e.key === SESSION_KEY) {
+        const nextEmail = getActiveEmail();
+        setActiveEmailState(nextEmail);
+        const latest = loadAccounts();
+        setAccounts(latest);
+        setState(nextEmail && latest[nextEmail] ? normalizeDailyState(latest[nextEmail]) : null);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [activeEmail]);
 
   useEffect(() => {
     if (state?.theme) {
@@ -107,15 +139,18 @@ export function AppProvider({ children }) {
   const commitState = useCallback(
     (updater, emailOverride) => {
       setState((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater;
+        const rawNext = typeof updater === 'function' ? updater(prev) : updater;
+        if (!rawNext) return rawNext;
+        const next = withSyncMeta(rawNext);
         const email = emailOverride || activeEmail;
-        if (next && email) {
+        if (email) {
           setAccounts((prevAccs) => {
             const updated = { ...prevAccs, [email]: next };
             saveAccounts(updated, showToast);
             return updated;
           });
         }
+        setSyncPulseKey((k) => k + 1);
         return next;
       });
     },
@@ -132,16 +167,13 @@ export function AppProvider({ children }) {
     [commitState]
   );
 
-  const triggerPetReaction = useCallback(
-    (type = 'idle') => {
-      setState((current) => {
-        if (current) setPetQuip(getPetQuip(current, type));
-        return current;
-      });
-      setPetCheerKey((k) => k + 1);
-    },
-    []
-  );
+  const triggerPetReaction = useCallback((type = 'idle') => {
+    setState((current) => {
+      if (current) setPetQuip(getPetQuip(current, type));
+      return current;
+    });
+    setPetCheerKey((k) => k + 1);
+  }, []);
 
   const openModal = useCallback((name) => setActiveModal(name), []);
   const closeModal = useCallback(() => {
@@ -196,12 +228,13 @@ export function AppProvider({ children }) {
         showToast('Account not found or wrong PIN! Try Sign Up or Demo.');
         return false;
       }
+      const normalized = normalizeDailyState(acc);
       setActiveEmailState(email);
       persistActiveEmail(email);
-      setState(acc);
-      applyTheme(acc.theme);
-      setPetQuip(getPetQuip(acc, 'idle'));
-      showToast(`Welcome back, ${acc.profile.name}! ✨`);
+      setState(normalized);
+      applyTheme(normalized.theme);
+      setPetQuip(getPetQuip(normalized, 'idle'));
+      showToast(`Welcome back, ${normalized.profile.name}! ✨`);
       return true;
     },
     [accounts, applyTheme, showToast]
@@ -216,11 +249,12 @@ export function AppProvider({ children }) {
       setAccounts(nextAccs);
       saveAccounts(nextAccs, showToast);
     }
+    const normalized = normalizeDailyState(demoAcc);
     setActiveEmailState(demoEmail);
     persistActiveEmail(demoEmail);
-    setState(demoAcc);
-    applyTheme(demoAcc.theme);
-    setPetQuip(getPetQuip(demoAcc, 'idle'));
+    setState(normalized);
+    applyTheme(normalized.theme);
+    setPetQuip(getPetQuip(normalized, 'idle'));
     spawnConfetti();
     showToast('Entered Demo World! 🌼');
   }, [accounts, applyTheme, showToast]);
@@ -282,20 +316,21 @@ export function AppProvider({ children }) {
           artId: 'trophy_glow',
           stickerId: 'star',
           imageData: '',
-          washiColor: '#FFD84D',
+          washiColor: '#FCD353',
           acc: 't-a2',
           status: 'Dreaming',
         });
       }
 
       if (obDraft.firstGoalTitle.trim()) {
+        const goalTitle = obDraft.firstGoalTitle.trim();
         const b = Number(obDraft.firstGoalBudget) || 15000;
         if (obDraft.firstGoalType === 'trip') {
           const tid = `trip_ob_${Date.now()}`;
           newAcc.trips.unshift({
             id: tid,
-            name: obDraft.firstGoalTitle.trim(),
-            destination: obDraft.firstGoalTitle.trim(),
+            name: goalTitle,
+            destination: goalTitle,
             startDate: '2027-03-10',
             emoji: '✈️',
             acc: 't-a4',
@@ -304,16 +339,55 @@ export function AppProvider({ children }) {
             expenses: [],
             packing: [{ id: 'pk_ob', item: 'Passport / ID & Charger', done: false }],
           });
+          newAcc.todos.unshift({
+            id: `t_trip_${tid}`,
+            title: `Pack & prep for ${goalTitle}`,
+            priority: 'medium',
+            category: 'Travel',
+            done: false,
+            linkedSource: { kind: 'tripPacking', tripId: tid },
+          });
+          newAcc.visions.unshift({
+            id: `v_trip_${tid}`,
+            scope: 'year',
+            title: goalTitle,
+            affirmation: 'Booked, packed, and ready for memories!',
+            category: 'Travel',
+            mediaType: 'art',
+            artId: 'window_seat',
+            stickerId: 'plane',
+            imageData: '',
+            washiColor: '#7CC6FE',
+            acc: 't-a4',
+            status: 'Dreaming',
+            linkedSource: { kind: 'trip', id: tid },
+          });
           newAcc.selectedTripId = tid;
         } else {
+          const evId = `ev_ob_${Date.now()}`;
           newAcc.eventGoals.unshift({
-            id: `ev_ob_${Date.now()}`,
-            name: obDraft.firstGoalTitle.trim(),
+            id: evId,
+            name: goalTitle,
             type: 'Buy an Item',
             emoji: '🎁',
             acc: 't-a1',
             target: b,
             entries: [],
+          });
+          newAcc.visions.unshift({
+            id: `v_ev_${evId}`,
+            scope: 'month',
+            title: goalTitle,
+            affirmation: 'Saving a little at a time!',
+            category: 'Money',
+            mediaType: 'art',
+            artId: 'savings_jar',
+            stickerId: 'coins',
+            imageData: '',
+            washiColor: '#EE6553',
+            acc: 't-a1',
+            status: 'Dreaming',
+            linkedSource: { kind: 'event', id: evId },
           });
         }
       }
@@ -394,7 +468,7 @@ export function AppProvider({ children }) {
     [isGeneratingAI, showToast, state, updateState]
   );
 
-  // Briefs actions
+  // Briefs actions — AUTO-SYNCS to "Read N Briefs" Habit + Pet hearts!
   const toggleSaveBrief = useCallback(
     (id) => {
       updateState((prev) => ({
@@ -411,25 +485,29 @@ export function AppProvider({ children }) {
   const toggleReadBrief = useCallback(
     (id, event) => {
       let markedRead = false;
+      let autoHabitsDone = [];
+
       updateState((prev) => {
         const exists = prev.readBriefsToday.ids.includes(id);
         markedRead = !exists;
-        return {
-          ...prev,
-          readBriefsToday: {
-            ...prev.readBriefsToday,
-            ids: exists
-              ? prev.readBriefsToday.ids.filter((x) => x !== id)
-              : [...prev.readBriefsToday.ids, id],
-          },
-        };
+        const nextIds = exists
+          ? prev.readBriefsToday.ids.filter((x) => x !== id)
+          : [...prev.readBriefsToday.ids, id];
+
+        const synced = syncBriefsToHabits(prev, nextIds);
+        autoHabitsDone = synced.autoEvents;
+        return withSyncMeta(synced.state, markedRead ? 1 + autoHabitsDone.length : 0);
       });
+
       if (markedRead) {
         triggerPetReaction('news');
         spawnConfetti(event);
+        if (autoHabitsDone.length > 0) {
+          showToast(`Synced: ${autoHabitsDone[0]} 🔥`);
+        }
       }
     },
-    [triggerPetReaction, updateState]
+    [showToast, triggerPetReaction, updateState]
   );
 
   const shuffleBriefs = useCallback(() => {
@@ -456,13 +534,12 @@ export function AppProvider({ children }) {
     [updateState]
   );
 
-  // Habits & Todos
+  // Habits & Todos — AUTO-SYNCS pet hearts & trip packing list!
   const toggleHabit = useCallback(
     (id, event) => {
       let completed = false;
-      updateState((prev) => ({
-        ...prev,
-        habits: prev.habits.map((h) => {
+      updateState((prev) => {
+        const nextHabits = prev.habits.map((h) => {
           if (h.id !== id) return h;
           const nextDone = !h.completedToday;
           completed = nextDone;
@@ -473,9 +550,11 @@ export function AppProvider({ children }) {
             completedToday: nextDone,
             weekHistory,
             streak: nextDone ? h.streak + 1 : Math.max(0, h.streak - 1),
+            autoSyncedFrom: nextDone ? h.autoSyncedFrom : null,
           };
-        }),
-      }));
+        });
+        return withSyncMeta({ ...prev, habits: nextHabits }, completed ? 1 : 0);
+      });
       if (completed) {
         triggerPetReaction('habit');
         spawnConfetti(event);
@@ -492,20 +571,42 @@ export function AppProvider({ children }) {
   const toggleTodo = useCallback(
     (id, event) => {
       let becameDone = false;
-      updateState((prev) => ({
-        ...prev,
-        todos: prev.todos.map((t) => {
-          if (t.id !== id) return t;
-          becameDone = !t.done;
-          return { ...t, done: !t.done };
-        }),
-      }));
+      let syncedTripName = '';
+      updateState((prev) => {
+        const target = prev.todos.find((t) => t.id === id);
+        if (!target) return prev;
+        becameDone = !target.done;
+        let nextTrips = prev.trips;
+
+        // Bidirectional sync: toggling a linked Trip packing To-Do checks/unchecks all packing items
+        if (target.linkedSource?.kind === 'tripPacking') {
+          const tripId = target.linkedSource.tripId;
+          nextTrips = prev.trips.map((tr) => {
+            if (tr.id !== tripId) return tr;
+            syncedTripName = tr.name;
+            return { ...tr, packing: tr.packing.map((p) => ({ ...p, done: becameDone })) };
+          });
+        }
+
+        return withSyncMeta(
+          {
+            ...prev,
+            todos: prev.todos.map((t) => (t.id === id ? { ...t, done: becameDone } : t)),
+            trips: nextTrips,
+          },
+          becameDone ? 1 : 0
+        );
+      });
+
       if (becameDone) {
         triggerPetReaction('todo');
         spawnConfetti(event);
+        if (syncedTripName) showToast(`Synced packing list for ${syncedTripName}! 🎒`);
+      } else if (syncedTripName) {
+        showToast(`Unchecked packing items for ${syncedTripName}`);
       }
     },
-    [triggerPetReaction, updateState]
+    [showToast, triggerPetReaction, updateState]
   );
 
   const deleteTodo = useCallback(
@@ -530,27 +631,26 @@ export function AppProvider({ children }) {
 
   const addHabit = useCallback(
     ({ name, target = 'Daily' }) => {
-      updateState((prev) => ({
-        ...prev,
-        habits: [
-          {
-            id: `h_${Date.now()}`,
-            name,
-            target: target || 'Daily',
-            emoji: '⚡',
-            acc: 't-a3',
-            streak: 0,
-            completedToday: false,
-            weekHistory: [false, false, false, false, false, false, false],
-          },
-          ...prev.habits,
-        ],
-      }));
+      updateState((prev) => {
+        const newHabit = {
+          id: `h_${Date.now()}`,
+          name,
+          target: target || 'Daily',
+          emoji: '⚡',
+          acc: 't-a3',
+          streak: 0,
+          completedToday: false,
+          weekHistory: [false, false, false, false, false, false, false],
+        };
+        // Immediately auto-sync if this new habit tracks briefs already read today
+        const synced = syncBriefsToHabits({ ...prev, habits: [newHabit, ...prev.habits] }, prev.readBriefsToday.ids);
+        return synced.state;
+      });
     },
     [updateState]
   );
 
-  // Money & Pots
+  // Money & Pots — TRUE BIDIRECTIONAL SYNC across Wallet, Pots, Trips, and Vision Board!
   const addTransaction = useCallback(
     ({ type, amount, title, category }) => {
       updateState((prev) => ({
@@ -566,100 +666,254 @@ export function AppProvider({ children }) {
   );
 
   const deleteTransaction = useCallback(
-    (id) => updateState((prev) => ({ ...prev, transactions: prev.transactions.filter((x) => x.id !== id) })),
-    [updateState]
+    (id) => {
+      let reverseToast = '';
+      updateState((prev) => {
+        const tx = prev.transactions.find((x) => x.id === id);
+        let nextEvents = prev.eventGoals;
+        let nextTrips = prev.trips;
+        let nextVisions = prev.visions;
+
+        // Reverse-sync back to Event Pot entry + Vision card
+        if (tx?.linkedSource?.kind === 'event') {
+          const { parentId, entryId } = tx.linkedSource;
+          nextEvents = prev.eventGoals.map((ev) => {
+            if (ev.id !== parentId) return ev;
+            const entries = ev.entries.filter((e) => e.id !== entryId);
+            const total = entries.reduce((s, e) => s + Number(e.amount), 0);
+            const vs = syncPotToVisions(nextVisions, ev.id, total, ev.target, ev.name);
+            nextVisions = vs.visions;
+            reverseToast = `Synced removal from ${ev.name} pot`;
+            return { ...ev, entries };
+          });
+        }
+
+        // Reverse-sync back to Trip expense
+        if (tx?.linkedSource?.kind === 'trip') {
+          const { parentId, entryId } = tx.linkedSource;
+          nextTrips = prev.trips.map((tr) => {
+            if (tr.id !== parentId) return tr;
+            reverseToast = `Synced removal from ${tr.name} expenses`;
+            return { ...tr, expenses: tr.expenses.filter((e) => e.id !== entryId) };
+          });
+        }
+
+        return {
+          ...prev,
+          transactions: prev.transactions.filter((x) => x.id !== id),
+          eventGoals: nextEvents,
+          trips: nextTrips,
+          visions: nextVisions,
+        };
+      });
+      if (reverseToast) showToast(reverseToast);
+    },
+    [showToast, updateState]
   );
 
   const addEventGoal = useCallback(
     ({ name, type, target }) => {
-      updateState((prev) => ({
-        ...prev,
-        activeTab: 'money',
-        moneySubTab: 'events',
-        eventGoals: [
-          {
-            id: `ev_${Date.now()}`,
-            name,
-            type,
-            target: Number(target),
-            emoji: '🎁',
-            acc: 't-a1',
-            entries: [],
-          },
-          ...prev.eventGoals,
-        ],
-      }));
+      const evId = `ev_${Date.now()}`;
+      updateState((prev) => {
+        const hasVision = prev.visions.some(
+          (v) => (v.linkedSource?.kind === 'event' && v.linkedSource.id === evId) || v.title.toLowerCase() === name.toLowerCase()
+        );
+        const nextVisions = hasVision
+          ? prev.visions
+          : [
+              {
+                id: `v_ev_${evId}`,
+                scope: 'month',
+                title: name,
+                affirmation: type === 'Event' ? 'Celebrating the moment mindfully!' : 'Saving joyfully toward this goal!',
+                category: 'Money',
+                mediaType: 'art',
+                artId: 'savings_jar',
+                stickerId: type === 'Event' ? 'sparkle' : 'coins',
+                imageData: '',
+                washiColor: '#FCD353',
+                acc: 't-a1',
+                status: 'Dreaming',
+                linkedSource: { kind: 'event', id: evId },
+              },
+              ...prev.visions,
+            ];
+
+        return {
+          ...prev,
+          activeTab: 'money',
+          moneySubTab: 'events',
+          eventGoals: [
+            {
+              id: evId,
+              name,
+              type,
+              target: Number(target),
+              emoji: '🎁',
+              acc: 't-a1',
+              entries: [],
+            },
+            ...prev.eventGoals,
+          ],
+          visions: nextVisions,
+        };
+      });
+      showToast('Pot & Vision card auto-synced! ✨');
     },
-    [updateState]
+    [showToast, updateState]
   );
 
   const deleteEventGoal = useCallback(
-    (id) => updateState((prev) => ({ ...prev, eventGoals: prev.eventGoals.filter((x) => x.id !== id) })),
-    [updateState]
+    (id) => {
+      updateState((prev) => ({
+        ...prev,
+        eventGoals: prev.eventGoals.filter((x) => x.id !== id),
+        transactions: prev.transactions.filter((tx) => !(tx.linkedSource?.kind === 'event' && tx.linkedSource.parentId === id)),
+        visions: prev.visions.filter((v) => !(v.linkedSource?.kind === 'event' && v.linkedSource.id === id)),
+      }));
+      showToast('Removed pot & synced Wallet/Vision');
+    },
+    [showToast, updateState]
   );
 
   const addEventEntry = useCallback(
-    (evId, { title, amount, sync }) => {
+    (evId, { title, amount, sync = true }) => {
+      let manifested = false;
+      let evName = '';
       updateState((prev) => {
         const ev = prev.eventGoals.find((x) => x.id === evId);
         if (!ev) return prev;
+        evName = ev.name;
         const amt = Number(amount);
-        return {
-          ...prev,
-          eventGoals: prev.eventGoals.map((x) =>
-            x.id === evId
-              ? { ...x, entries: [{ id: `ee_${Date.now()}`, title, amount: amt, date: TODAY_STR }, ...x.entries] }
-              : x
-          ),
-          transactions: sync
-            ? [
-                {
-                  id: `tx_${Date.now()}`,
-                  type: 'expense',
-                  title: `${ev.name}: ${title}`,
-                  amount: amt,
-                  category: 'Events',
-                  date: TODAY_STR,
-                },
-                ...prev.transactions,
-              ]
-            : prev.transactions,
-        };
+        const entryId = `ee_${Date.now()}`;
+        const txId = `tx_${Date.now()}`;
+
+        const nextEntries = [{ id: entryId, title, amount: amt, date: TODAY_STR, linkedTxId: sync ? txId : null }, ...ev.entries];
+        const total = nextEntries.reduce((s, e) => s + Number(e.amount), 0);
+        const vs = syncPotToVisions(prev.visions, evId, total, ev.target, ev.name);
+        manifested = vs.manifestedNow;
+
+        return withSyncMeta(
+          {
+            ...prev,
+            eventGoals: prev.eventGoals.map((x) => (x.id === evId ? { ...x, entries: nextEntries } : x)),
+            transactions: sync
+              ? [
+                  {
+                    id: txId,
+                    type: 'expense',
+                    title: `${ev.name}: ${title}`,
+                    amount: amt,
+                    category: 'Events',
+                    date: TODAY_STR,
+                    linkedSource: { kind: 'event', parentId: evId, entryId },
+                  },
+                  ...prev.transactions,
+                ]
+              : prev.transactions,
+            visions: vs.visions,
+          },
+          manifested ? 2 : 0
+        );
       });
-      triggerPetReaction('money');
-      showToast('Saved! 💸');
+      triggerPetReaction(manifested ? 'plan' : 'money');
+      if (manifested) {
+        spawnConfetti();
+        showToast(`${evName} hit 100%! Vision Manifested ✨`);
+      } else {
+        showToast(sync ? 'Synced to Wallet & Vision! 💸' : 'Saved entry! 💸');
+      }
     },
     [showToast, triggerPetReaction, updateState]
   );
 
-  // Trips
+  const deleteEventEntry = useCallback(
+    (evId, entryId) => {
+      updateState((prev) => {
+        const ev = prev.eventGoals.find((x) => x.id === evId);
+        if (!ev) return prev;
+        const targetEntry = ev.entries.find((e) => e.id === entryId);
+        const nextEntries = ev.entries.filter((e) => e.id !== entryId);
+        const total = nextEntries.reduce((s, e) => s + Number(e.amount), 0);
+        const vs = syncPotToVisions(prev.visions, evId, total, ev.target, ev.name);
+
+        return {
+          ...prev,
+          eventGoals: prev.eventGoals.map((x) => (x.id === evId ? { ...x, entries: nextEntries } : x)),
+          transactions: prev.transactions.filter(
+            (tx) => tx.id !== targetEntry?.linkedTxId && !(tx.linkedSource?.kind === 'event' && tx.linkedSource.entryId === entryId)
+          ),
+          visions: vs.visions,
+        };
+      });
+      showToast('Deleted entry & synced Wallet');
+    },
+    [showToast, updateState]
+  );
+
+  // Trips — AUTO-SYNCS with Wallet, Packing To-Do & Vision Board!
   const addTrip = useCallback(
     ({ name, destination, startDate, budget }) => {
       const id = `trip_${Date.now()}`;
-      updateState((prev) => ({
-        ...prev,
-        activeTab: 'plan',
-        planSubTab: 'trips',
-        selectedTripId: id,
-        trips: [
-          {
-            id,
-            name,
-            destination,
-            startDate,
-            emoji: '✈️',
-            acc: 't-a4',
-            budget: Number(budget),
-            itinerary: [],
-            expenses: [],
-            packing: [],
-          },
-          ...prev.trips,
-        ],
-      }));
+      updateState((prev) => {
+        const hasVision = prev.visions.some((v) => v.title.toLowerCase() === name.toLowerCase());
+        return {
+          ...prev,
+          activeTab: 'plan',
+          planSubTab: 'trips',
+          selectedTripId: id,
+          trips: [
+            {
+              id,
+              name,
+              destination,
+              startDate,
+              emoji: '✈️',
+              acc: 't-a4',
+              budget: Number(budget),
+              itinerary: [],
+              expenses: [],
+              packing: [],
+            },
+            ...prev.trips,
+          ],
+          todos: [
+            {
+              id: `t_pack_${id}`,
+              title: `Pack & prep for ${name}`,
+              priority: 'medium',
+              category: 'Travel',
+              done: false,
+              linkedSource: { kind: 'tripPacking', tripId: id },
+            },
+            ...prev.todos,
+          ],
+          visions: hasVision
+            ? prev.visions
+            : [
+                {
+                  id: `v_trip_${id}`,
+                  scope: 'year',
+                  title: name,
+                  affirmation: `Adventuring in ${destination}!`,
+                  category: 'Travel',
+                  mediaType: 'art',
+                  artId: 'window_seat',
+                  stickerId: 'plane',
+                  imageData: '',
+                  washiColor: '#7CC6FE',
+                  acc: 't-a4',
+                  status: 'Dreaming',
+                  linkedSource: { kind: 'trip', id },
+                },
+                ...prev.visions,
+              ],
+        };
+      });
       triggerPetReaction('plan');
+      showToast('Trip synced with To-Do & Vision! ✈️');
     },
-    [triggerPetReaction, updateState]
+    [showToast, triggerPetReaction, updateState]
   );
 
   const openTripDetail = useCallback(
@@ -670,12 +924,21 @@ export function AppProvider({ children }) {
   );
 
   const deleteTrip = useCallback(
-    (id) =>
+    (id) => {
       updateState((prev) => {
         const remaining = prev.trips.filter((t) => t.id !== id);
-        return { ...prev, trips: remaining, selectedTripId: remaining[0]?.id || null };
-      }),
-    [updateState]
+        return {
+          ...prev,
+          trips: remaining,
+          selectedTripId: remaining[0]?.id || null,
+          transactions: prev.transactions.filter((tx) => !(tx.linkedSource?.kind === 'trip' && tx.linkedSource.parentId === id)),
+          todos: prev.todos.filter((t) => !(t.linkedSource?.kind === 'tripPacking' && t.linkedSource.tripId === id)),
+          visions: prev.visions.filter((v) => !(v.linkedSource?.kind === 'trip' && v.linkedSource.id === id)),
+        };
+      });
+      showToast('Trip & linked items removed');
+    },
+    [showToast, updateState]
   );
 
   const addItineraryStop = useCallback(
@@ -705,30 +968,33 @@ export function AppProvider({ children }) {
   );
 
   const addTripExpense = useCallback(
-    (tripId, { title, amount, category, sync }) => {
+    (tripId, { title, amount, category, sync = true }) => {
       updateState((prev) => {
         const tr = prev.trips.find((t) => t.id === tripId);
         if (!tr) return prev;
         const amt = Number(amount);
+        const entryId = `te_${Date.now()}`;
+        const txId = `tx_${Date.now()}`;
         return {
           ...prev,
           trips: prev.trips.map((t) =>
             t.id === tripId
               ? {
                   ...t,
-                  expenses: [{ id: `te_${Date.now()}`, title, category, amount: amt, date: TODAY_STR }, ...t.expenses],
+                  expenses: [{ id: entryId, title, category, amount: amt, date: TODAY_STR, linkedTxId: sync ? txId : null }, ...t.expenses],
                 }
               : t
           ),
           transactions: sync
             ? [
                 {
-                  id: `tx_${Date.now()}`,
+                  id: txId,
                   type: 'expense',
                   title: `${tr.name}: ${title}`,
                   amount: amt,
                   category: 'Travel',
                   date: TODAY_STR,
+                  linkedSource: { kind: 'trip', parentId: tripId, entryId },
                 },
                 ...prev.transactions,
               ]
@@ -736,67 +1002,91 @@ export function AppProvider({ children }) {
         };
       });
       triggerPetReaction('money');
+      showToast(sync ? 'Trip expense synced to Wallet! 💸' : 'Trip expense saved!');
     },
-    [triggerPetReaction, updateState]
+    [showToast, triggerPetReaction, updateState]
   );
 
   const deleteTripExpense = useCallback(
     (tripId, exId) => {
-      updateState((prev) => ({
-        ...prev,
-        trips: prev.trips.map((tr) =>
-          tr.id === tripId ? { ...tr, expenses: tr.expenses.filter((e) => e.id !== exId) } : tr
-        ),
-      }));
+      updateState((prev) => {
+        const tr = prev.trips.find((t) => t.id === tripId);
+        const ex = tr?.expenses.find((e) => e.id === exId);
+        return {
+          ...prev,
+          trips: prev.trips.map((t) =>
+            t.id === tripId ? { ...t, expenses: t.expenses.filter((e) => e.id !== exId) } : t
+          ),
+          transactions: prev.transactions.filter(
+            (tx) => tx.id !== ex?.linkedTxId && !(tx.linkedSource?.kind === 'trip' && tx.linkedSource.entryId === exId)
+          ),
+        };
+      });
+      showToast('Removed expense & synced Wallet');
     },
-    [updateState]
+    [showToast, updateState]
   );
 
   const togglePackingItem = useCallback(
     (tripId, pkId, event) => {
       let becameDone = false;
-      updateState((prev) => ({
-        ...prev,
-        trips: prev.trips.map((tr) =>
-          tr.id === tripId
-            ? {
-                ...tr,
-                packing: tr.packing.map((p) => {
-                  if (p.id !== pkId) return p;
-                  becameDone = !p.done;
-                  return { ...p, done: !p.done };
-                }),
-              }
-            : tr
-        ),
-      }));
-      if (becameDone) spawnConfetti(event);
+      let allPackedNow = false;
+      updateState((prev) => {
+        let updatedTrip = null;
+        const nextTrips = prev.trips.map((tr) => {
+          if (tr.id !== tripId) return tr;
+          const nextPacking = tr.packing.map((p) => {
+            if (p.id !== pkId) return p;
+            becameDone = !p.done;
+            return { ...p, done: !p.done };
+          });
+          updatedTrip = { ...tr, packing: nextPacking };
+          return updatedTrip;
+        });
+        const syncedTodos = syncPackingToTodos(prev.todos, updatedTrip);
+        allPackedNow = syncedTodos.completedNow;
+        return withSyncMeta({ ...prev, trips: nextTrips, todos: syncedTodos.todos }, allPackedNow ? 1 : 0);
+      });
+      if (allPackedNow) {
+        triggerPetReaction('plan');
+        spawnConfetti(event);
+        showToast('All packed! Linked To-Do marked done 🎒✨');
+      } else if (becameDone) {
+        spawnConfetti(event);
+      }
     },
-    [updateState]
+    [showToast, triggerPetReaction, updateState]
   );
 
   const deletePackingItem = useCallback(
     (tripId, pkId) => {
-      updateState((prev) => ({
-        ...prev,
-        trips: prev.trips.map((tr) =>
-          tr.id === tripId ? { ...tr, packing: tr.packing.filter((p) => p.id !== pkId) } : tr
-        ),
-      }));
+      updateState((prev) => {
+        let updatedTrip = null;
+        const nextTrips = prev.trips.map((tr) => {
+          if (tr.id !== tripId) return tr;
+          updatedTrip = { ...tr, packing: tr.packing.filter((p) => p.id !== pkId) };
+          return updatedTrip;
+        });
+        const syncedTodos = syncPackingToTodos(prev.todos, updatedTrip);
+        return { ...prev, trips: nextTrips, todos: syncedTodos.todos };
+      });
     },
     [updateState]
   );
 
   const addPackingItem = useCallback(
     (tripId, item) => {
-      updateState((prev) => ({
-        ...prev,
-        trips: prev.trips.map((tr) =>
-          tr.id === tripId
-            ? { ...tr, packing: [...tr.packing, { id: `pk_${Date.now()}`, item, done: false }] }
-            : tr
-        ),
-      }));
+      updateState((prev) => {
+        let updatedTrip = null;
+        const nextTrips = prev.trips.map((tr) => {
+          if (tr.id !== tripId) return tr;
+          updatedTrip = { ...tr, packing: [...tr.packing, { id: `pk_${Date.now()}`, item, done: false }] };
+          return updatedTrip;
+        });
+        // Adding an unchecked item automatically reopens the linked packing To-Do
+        const syncedTodos = syncPackingToTodos(prev.todos, updatedTrip);
+        return { ...prev, trips: nextTrips, todos: syncedTodos.todos };
+      });
     },
     [updateState]
   );
@@ -817,6 +1107,7 @@ export function AppProvider({ children }) {
         washiColor: draft.washiColor,
         acc: draft.acc,
         status: draft.status || 'Dreaming',
+        linkedSource: draft.linkedSource || null,
       };
       updateState((prev) => {
         const idx = prev.visions.findIndex((x) => x.id === card.id);
@@ -836,19 +1127,19 @@ export function AppProvider({ children }) {
     (id, event) => {
       const statuses = ['Dreaming', 'In Progress', 'Manifested ✨'];
       let manifested = false;
-      updateState((prev) => ({
-        ...prev,
-        visions: prev.visions.map((v) => {
+      updateState((prev) => {
+        const nextVisions = prev.visions.map((v) => {
           if (v.id !== id) return v;
           const next = statuses[(statuses.indexOf(v.status) + 1) % statuses.length];
           if (next === 'Manifested ✨') manifested = true;
           return { ...v, status: next };
-        }),
-      }));
+        });
+        return withSyncMeta({ ...prev, visions: nextVisions }, manifested ? 1 : 0);
+      });
       if (manifested) {
         triggerPetReaction('plan');
         spawnConfetti(event);
-        showToast('Manifested! ✨🎉');
+        showToast('Manifested! +1 ❤️ for your pet ✨');
       }
     },
     [showToast, triggerPetReaction, updateState]
@@ -908,6 +1199,7 @@ export function AppProvider({ children }) {
     openEventEntryModal,
     openItineraryModal,
     openTripExpenseModal,
+    syncPulseKey,
     // Pet & AI
     petQuip,
     petCheerKey,
@@ -937,6 +1229,7 @@ export function AppProvider({ children }) {
     addEventGoal,
     deleteEventGoal,
     addEventEntry,
+    deleteEventEntry,
     // Trips
     addTrip,
     openTripDetail,

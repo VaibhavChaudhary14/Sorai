@@ -45,7 +45,7 @@ export default function ActionModal() {
           />
           <label className="flex items-center gap-2 text-xs font-bold">
             <input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} />
-            Sync with Main Wallet
+            Auto-sync with Main Wallet &amp; Vision
           </label>
           <button type="submit" className="w-full py-2.5 rounded-2xl t-a2 neo-btn font-display font-bold text-sm">
             Save Entry
@@ -117,7 +117,7 @@ export default function ActionModal() {
           </div>
           <label className="flex items-center gap-2 text-xs font-bold">
             <input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} />
-            Sync with Main Wallet
+            Auto-sync with Main Wallet &amp; Vision
           </label>
           <button type="submit" className="w-full py-2.5 rounded-2xl t-a1 neo-btn font-display font-bold text-sm">
             Save Expense

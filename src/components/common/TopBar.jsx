@@ -3,7 +3,7 @@ import { SoraiSparkle } from '../../assets/SoraiLogo';
 import { useApp } from '../../context/AppContext';
 
 export default function TopBar() {
-  const { state, openModal, cycleCurrency, petQuip, petCheerKey } = useApp();
+  const { state, openModal, cycleCurrency, petQuip, petCheerKey, syncPulseKey } = useApp();
   const dateLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   return (
@@ -18,7 +18,11 @@ export default function TopBar() {
           className={`relative shrink-0 w-11 h-11 rounded-full t-a2 border-[2.5px] t-border shadow-[2.5px_2.5px_0px_var(--shadow)] flex items-center justify-center active:translate-x-[1.5px] active:translate-y-[1.5px] ${petCheerKey > 0 ? 'pet-cheer' : ''}`}
         >
           <PetAvatar species={state.pet.species} accessory={state.pet.accessory} sizeClass="w-9 h-9" />
-          <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full t-a3 border-[1.8px] t-border" />
+          <span
+            key={`sync-${syncPulseKey}`}
+            title="All modules auto-synced"
+            className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full t-a3 border-[1.8px] t-border ${syncPulseKey > 0 ? 'pet-cheer' : ''}`}
+          />
         </button>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">

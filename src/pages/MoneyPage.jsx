@@ -10,6 +10,7 @@ export default function MoneyPage() {
     openQuickAdd,
     deleteTransaction,
     deleteEventGoal,
+    deleteEventEntry,
     openEventEntryModal,
     openTripDetail,
     openTripExpenseModal,
@@ -184,8 +185,15 @@ export default function MoneyPage() {
                     </span>
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">{tx.title}</div>
-                      <div className="text-[10px] font-semibold t-muted">
-                        {tx.category} • {tx.date}
+                      <div className="text-[10px] font-semibold t-muted flex items-center gap-1 flex-wrap">
+                        <span>
+                          {tx.category} • {tx.date}
+                        </span>
+                        {tx.linkedSource && (
+                          <span className="px-1.5 py-0.2 rounded-full t-a3 border t-border t-ink text-[8.5px] font-display font-bold">
+                            Synced
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -251,6 +259,26 @@ export default function MoneyPage() {
                       🗑️
                     </button>
                   </div>
+                  {ev.entries.length > 0 && (
+                    <div className="mb-2.5 pt-2 border-t border-dashed t-border space-y-1">
+                      {ev.entries.slice(0, 3).map((en) => (
+                        <div key={en.id} className="flex items-center justify-between text-[10.5px] gap-2">
+                          <span className="font-semibold t-muted truncate">{en.title}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-display font-bold">{fmtMoney(en.amount, state.currency)}</span>
+                            <button
+                              type="button"
+                              onClick={() => deleteEventEntry(ev.id, en.id)}
+                              className="opacity-50 hover:opacity-100"
+                              title="Delete entry & sync Wallet"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => openEventEntryModal(ev.id)}

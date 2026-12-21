@@ -166,8 +166,15 @@ export default function DoPage() {
                         <div className={`font-display font-bold text-sm truncate ${h.completedToday ? 'line-through opacity-60' : ''}`}>
                           {h.name}
                         </div>
-                        <div className="text-[11px] font-bold t-muted">
-                          🔥 {h.streak}d • {h.target}
+                        <div className="text-[11px] font-bold t-muted flex items-center gap-1.5 flex-wrap">
+                          <span>
+                            🔥 {h.streak}d • {h.target}
+                          </span>
+                          {h.autoSyncedFrom === 'briefs' && (
+                            <span className="px-1.5 py-0.2 rounded-full t-a4 border t-border t-ink text-[8.5px] font-display font-bold">
+                              Briefs Sync
+                            </span>
+                          )}
                         </div>
                       </div>
                     </button>
@@ -297,6 +304,11 @@ export default function DoPage() {
                           <span className="px-2 py-0.5 rounded-full t-surface-2 border t-border text-[9px] font-display font-bold">
                             {t.category}
                           </span>
+                          {t.linkedSource?.kind === 'tripPacking' && (
+                            <span className="px-2 py-0.5 rounded-full t-a3 border t-border text-[9px] font-display font-bold">
+                              Synced Packing
+                            </span>
+                          )}
                         </div>
                       </div>
                       <button type="button" onClick={() => deleteTodo(t.id)} className="w-7 h-7 text-xs opacity-50 hover:opacity-100">
