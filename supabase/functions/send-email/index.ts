@@ -147,7 +147,7 @@ Deno.serve(async (req: Request) => {
 
     const data = await res.json();
     if (!res.ok) {
-      console.error("Resend API error:", res.status);
+      console.error("Resend API error:", res.status, data?.name || "", data?.message || "");
       return new Response(JSON.stringify({ error: "Failed to deliver email" }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
