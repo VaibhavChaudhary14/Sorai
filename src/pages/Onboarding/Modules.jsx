@@ -1,3 +1,4 @@
+import { SquiggleMark } from '../../components/common/ScrapbookDoodles';
 import { ALL_MODULES } from '../../data/constants';
 import { NEWS_CATEGORIES } from '../../data/news';
 import { useApp } from '../../context/AppContext';
@@ -8,6 +9,13 @@ export default function Modules() {
 
   return (
     <div className="space-y-4 animate-pop pb-4">
+      <div className="flex items-center gap-2">
+        <h2 className="font-serif font-bold text-2xl leading-none">
+          Pick what you <span className="editorial-italic">love</span>
+        </h2>
+        <SquiggleMark color="var(--accent-3)" className="w-10 h-3.5" />
+      </div>
+
       <div>
         <label className="block text-[11px] font-display font-bold uppercase mb-1.5">Your Priority Modules</label>
         <div className="flex flex-wrap gap-1.5">
@@ -18,7 +26,7 @@ export default function Modules() {
                 key={m}
                 type="button"
                 onClick={() => toggleObArray('modules', m)}
-                className={`px-3 py-1.5 rounded-xl border-2 t-border text-xs font-display font-bold ${
+                className={`px-3 py-1.5 rounded-full border-2 t-border text-xs font-display font-bold ${
                   on ? 't-a2 shadow-[2px_2px_0px_var(--shadow)]' : 't-surface opacity-70'
                 }`}
               >
@@ -37,7 +45,7 @@ export default function Modules() {
             type="button"
             onClick={() => setObDraft((prev) => ({ ...prev, newsLength: '30' }))}
             className={`p-3 rounded-2xl border-2 t-border text-left ${
-              obDraft.newsLength === '30' ? 't-a1 shadow-[2px_2px_0px_var(--shadow)]' : 't-surface'
+              obDraft.newsLength === '30' ? 't-a1 shadow-[2.5px_2.5px_0px_var(--shadow)]' : 't-surface'
             }`}
           >
             <div className="font-display font-bold text-xs">⚡ Ultra-Short (&lt;30w)</div>
@@ -47,7 +55,7 @@ export default function Modules() {
             type="button"
             onClick={() => setObDraft((prev) => ({ ...prev, newsLength: '60' }))}
             className={`p-3 rounded-2xl border-2 t-border text-left ${
-              obDraft.newsLength === '60' ? 't-a4 shadow-[2px_2px_0px_var(--shadow)]' : 't-surface'
+              obDraft.newsLength === '60' ? 't-a4 shadow-[2.5px_2.5px_0px_var(--shadow)]' : 't-surface'
             }`}
           >
             <div className="font-display font-bold text-xs">📖 Quick Read (&lt;60w)</div>
@@ -66,18 +74,21 @@ export default function Modules() {
                 key={f.id}
                 type="button"
                 onClick={() => toggleObArray('myFields', f.id)}
-                className={`px-3 py-1.5 rounded-full border-2 t-border text-xs font-display font-bold ${
-                  on ? `${f.acc} shadow-[2px_2px_0px_var(--shadow)]` : 't-surface opacity-70'
+                className={`pl-1.5 pr-3 py-1 rounded-full border-2 t-border text-xs font-display font-bold flex items-center gap-1.5 ${
+                  on ? `${f.acc} shadow-[2px_2px_0px_var(--shadow)]` : 't-surface opacity-75'
                 }`}
               >
-                {f.icon} {f.label}
+                <span className={`w-5 h-5 rounded-full border t-border flex items-center justify-center text-[11px] ${on ? 't-surface' : f.acc}`}>
+                  {f.icon}
+                </span>
+                <span>{f.label}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <button type="button" onClick={() => setObStep(5)} className="w-full py-3 rounded-2xl t-a3 neo-btn font-display font-bold text-sm">
+      <button type="button" onClick={() => setObStep(5)} className="w-full py-3 rounded-full t-a3 neo-btn font-display font-bold text-sm">
         Next: Habits, Money &amp; Dreams →
       </button>
     </div>

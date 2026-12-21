@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { PetAvatar } from '../../assets/pets';
+import { SoraiLogo } from '../../assets/SoraiLogo';
+import { BurstMark } from '../../components/common/ScrapbookDoodles';
 import { useApp } from '../../context/AppContext';
 
 export default function Auth() {
@@ -24,24 +25,28 @@ export default function Auth() {
   };
 
   return (
-    <div className="space-y-4 animate-pop">
-      <div className="neo-card rounded-3xl t-a2 p-5 text-center relative overflow-hidden">
-        <div className="flex justify-center mb-2">
-          <PetAvatar species="pip" accessory="crown" sizeClass="w-20 h-20" />
-        </div>
-        <h1 className="font-serif font-bold text-3xl leading-tight">Welcome to Sorai!</h1>
-        <p className="text-xs font-bold opacity-85 mt-1">
-          Short news, habits, money, trips, vision boards &amp; your own AI pocket pet.
+    <div className="space-y-4 animate-pop pb-3">
+      {/* Frame 3 of the Aptivo moodboard: giant animated Sorai flower centered on warm cream */}
+      <div className="flex flex-col items-center text-center pt-1 pb-1">
+        <SoraiLogo className="w-40 h-44" showSparkle={true} animated={true} />
+        <h1 className="font-serif font-bold text-[26px] leading-[1.15] mt-1">
+          Hi, I&apos;m <span className="editorial-italic inline-flex items-center gap-0.5" style={{ color: 'var(--accent-1)' }}>
+            Sorai
+            <BurstMark color="var(--accent-2)" className="w-4 h-4 -mt-3" />
+          </span>
+        </h1>
+        <p className="text-xs font-bold t-muted mt-1 leading-snug max-w-[260px]">
+          Short news, habits, money, trips &amp; vision boards — ready to bloom?
         </p>
       </div>
 
       {/* Sign Up / Sign In Toggle */}
-      <div className="p-1 t-surface border-2 t-border rounded-2xl grid grid-cols-2 gap-1">
+      <div className="p-1 t-surface border-2 t-border rounded-full grid grid-cols-2 gap-1 shadow-[2px_2px_0px_var(--shadow)]">
         <button
           type="button"
           onClick={() => setObAuthMode('signup')}
-          className={`py-2 rounded-xl font-display font-bold text-xs ${
-            obAuthMode === 'signup' ? 't-a1 border-2 t-border shadow-[2px_2px_0px_var(--shadow)]' : 't-muted'
+          className={`py-2 rounded-full font-display font-bold text-xs transition-all ${
+            obAuthMode === 'signup' ? 't-a1 border-2 t-border shadow-[1.5px_1.5px_0px_var(--shadow)]' : 't-muted'
           }`}
         >
           ✨ Sign Up
@@ -49,8 +54,8 @@ export default function Auth() {
         <button
           type="button"
           onClick={() => setObAuthMode('signin')}
-          className={`py-2 rounded-xl font-display font-bold text-xs ${
-            obAuthMode === 'signin' ? 't-a4 border-2 t-border shadow-[2px_2px_0px_var(--shadow)]' : 't-muted'
+          className={`py-2 rounded-full font-display font-bold text-xs transition-all ${
+            obAuthMode === 'signin' ? 't-a2 border-2 t-border shadow-[1.5px_1.5px_0px_var(--shadow)]' : 't-muted'
           }`}
         >
           🔑 Sign In
@@ -58,16 +63,16 @@ export default function Auth() {
       </div>
 
       {obAuthMode === 'signup' ? (
-        <form onSubmit={handleSignup} className="neo-card rounded-3xl t-surface p-4 space-y-3">
+        <form onSubmit={handleSignup} className="neo-sketch rounded-3xl t-surface p-4 space-y-3">
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Your Name / Nickname</label>
+            <label className="block text-[11px] font-display font-bold uppercase mb-1">What&apos;s your name?</label>
             <input
               type="text"
               required
               value={obDraft.name}
               onChange={(e) => setObDraft((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="e.g., Aarav, Maya, Sam"
-              className="w-full px-3 py-2.5 rounded-xl neo-input text-xs font-bold"
+              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
           <div>
@@ -78,7 +83,7 @@ export default function Auth() {
               value={obDraft.email}
               onChange={(e) => setObDraft((prev) => ({ ...prev, email: e.target.value }))}
               placeholder="e.g., maya@hello.com"
-              className="w-full px-3 py-2.5 rounded-xl neo-input text-xs font-bold"
+              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
           <div>
@@ -90,15 +95,15 @@ export default function Auth() {
               value={obDraft.pin}
               onChange={(e) => setObDraft((prev) => ({ ...prev, pin: e.target.value }))}
               placeholder="••••"
-              className="w-full px-3 py-2.5 rounded-xl neo-input text-xs font-bold"
+              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
-          <button type="submit" className="w-full py-3 rounded-2xl t-a1 neo-btn font-display font-bold text-sm">
-            Let&apos;s Adopt Your Pet →
+          <button type="submit" className="w-full py-3 rounded-full t-a1 neo-btn font-display font-bold text-sm">
+            Continue →
           </button>
         </form>
       ) : (
-        <form onSubmit={handleSignin} className="neo-card rounded-3xl t-surface p-4 space-y-3">
+        <form onSubmit={handleSignin} className="neo-sketch rounded-3xl t-surface p-4 space-y-3">
           <div>
             <label className="block text-[11px] font-display font-bold uppercase mb-1">Saved Email or Handle</label>
             <input
@@ -107,7 +112,7 @@ export default function Auth() {
               value={siEmail}
               onChange={(e) => setSiEmail(e.target.value)}
               placeholder="your@email.com"
-              className="w-full px-3 py-2.5 rounded-xl neo-input text-xs font-bold"
+              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
           <div>
@@ -118,10 +123,10 @@ export default function Auth() {
               value={siPin}
               onChange={(e) => setSiPin(e.target.value)}
               placeholder="••••"
-              className="w-full px-3 py-2.5 rounded-xl neo-input text-xs font-bold"
+              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
-          <button type="submit" className="w-full py-3 rounded-2xl t-a4 neo-btn font-display font-bold text-sm">
+          <button type="submit" className="w-full py-3 rounded-full t-a2 neo-btn font-display font-bold text-sm">
             Sign In to My World →
           </button>
         </form>
@@ -130,7 +135,7 @@ export default function Auth() {
       <button
         type="button"
         onClick={quickDemoLogin}
-        className="w-full py-2.5 rounded-2xl t-surface-2 neo-btn-sm font-display font-bold text-xs"
+        className="w-full py-2.5 rounded-full t-surface-2 neo-btn-sm font-display font-bold text-xs"
       >
         ⚡ Quick Demo Login (Explore Instantly)
       </button>

@@ -20,7 +20,6 @@ const STEP_COMPONENTS = {
 
 export default function Onboarding() {
   const { obStep, setObStep, obDraft } = useApp();
-  const pct = Math.round((obStep / 7) * 100);
   const StepComponent = STEP_COMPONENTS[obStep] || Auth;
 
   const petGreeting = {
@@ -34,7 +33,7 @@ export default function Onboarding() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden t-bg">
-      {/* Top Onboarding Progress Bar */}
+      {/* Top Onboarding Header with dot-stepper */}
       <div className="px-4 pt-4 pb-2.5 border-b-2 t-border t-surface shrink-0">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
@@ -42,30 +41,38 @@ export default function Onboarding() {
               <button
                 type="button"
                 onClick={() => setObStep((s) => s - 1)}
-                className="w-8 h-8 rounded-xl t-bg neo-btn-sm font-bold text-xs flex items-center justify-center"
+                className="w-8 h-8 rounded-full t-bg neo-btn-sm font-bold text-xs flex items-center justify-center"
               >
                 ←
               </button>
             ) : (
               <span className="text-lg">🌼</span>
             )}
-            <span className="font-serif font-bold text-base">Sorai</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="px-2 py-0.5 rounded-full t-a2 border-2 t-border text-[10px] font-display font-bold">
-              Step {obStep} / 7
+            <span className="font-serif font-bold text-base">
+              Sorai<span className="editorial-italic opacity-80">.</span>
             </span>
           </div>
+          <span className="px-2.5 py-0.5 rounded-full t-a2 border-2 t-border text-[10px] font-display font-bold">
+            {obStep} / 7
+          </span>
         </div>
-        <div className="w-full h-3 t-surface-2 border-2 t-border rounded-full overflow-hidden">
-          <div className="h-full t-a1 border-r-2 t-border transition-all duration-300" style={{ width: `${pct}%` }} />
+        {/* Playful pill dot progress indicator */}
+        <div className="flex items-center gap-1.5">
+          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div
+              key={i}
+              className={`h-2 rounded-full border-[1.5px] t-border transition-all duration-300 ${
+                i === obStep ? 'flex-[2.2] t-a1' : i < obStep ? 'flex-1 t-a3' : 'flex-1 t-surface-2'
+              }`}
+            />
+          ))}
         </div>
       </div>
 
       {/* Pet Speech Bubble Guide (Steps 2-7) */}
       {obStep >= 2 && (
         <div className="px-4 pt-3 pb-1 flex items-center gap-2.5 shrink-0 animate-pop">
-          <div className="w-12 h-12 rounded-2xl t-a2 border-2 t-border shadow-[2px_2px_0px_var(--shadow)] flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-full t-a2 border-2 t-border shadow-[2px_2px_0px_var(--shadow)] flex items-center justify-center shrink-0">
             <PetAvatar species={obDraft.petSpecies} accessory={obDraft.petAccessory} sizeClass="w-10 h-10" />
           </div>
           <div className="flex-1 p-2.5 rounded-2xl rounded-tl-sm t-surface border-2 t-border shadow-[2px_2px_0px_var(--shadow)] text-xs font-bold leading-snug">

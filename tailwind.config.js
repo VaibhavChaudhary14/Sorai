@@ -5,6 +5,7 @@ export default {
     extend: {
       fontFamily: {
         serif: ['Fredoka', 'sans-serif'],
+        editorial: ['Fraunces', 'Georgia', 'serif'],
         display: ['Space Grotesk', 'sans-serif'],
         sans: ['Plus Jakarta Sans', 'sans-serif'],
         hand: ['Caveat', 'cursive'],

@@ -1,9 +1,10 @@
 import { PetAvatar } from '../../assets/pets';
+import { SoraiSparkle } from '../../assets/SoraiLogo';
 import { useApp } from '../../context/AppContext';
 
 export default function TopBar() {
   const { state, openModal, cycleCurrency, petQuip, petCheerKey } = useApp();
-  const dateLabel = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const dateLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   return (
     <header className="px-4 pt-3 pb-2.5 t-bg border-b-[2.5px] t-border flex items-center justify-between gap-2 shrink-0">
@@ -14,14 +15,18 @@ export default function TopBar() {
           type="button"
           onClick={() => openModal('pethouse')}
           title="Open Pet House & Profile"
-          className={`shrink-0 w-11 h-11 rounded-2xl t-a2 border-2 t-border shadow-[2.5px_2.5px_0px_var(--shadow)] flex items-center justify-center active:translate-x-[1.5px] active:translate-y-[1.5px] ${petCheerKey > 0 ? 'pet-cheer' : ''}`}
+          className={`relative shrink-0 w-11 h-11 rounded-full t-a2 border-[2.5px] t-border shadow-[2.5px_2.5px_0px_var(--shadow)] flex items-center justify-center active:translate-x-[1.5px] active:translate-y-[1.5px] ${petCheerKey > 0 ? 'pet-cheer' : ''}`}
         >
           <PetAvatar species={state.pet.species} accessory={state.pet.accessory} sizeClass="w-9 h-9" />
+          <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full t-a3 border-[1.8px] t-border" />
         </button>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="font-serif font-bold text-lg leading-none truncate">Sorai</h1>
-            <span className="px-1.5 py-0.5 text-[9px] font-display font-bold uppercase t-a5 border t-border rounded-md">
+            <h1 className="font-serif font-bold text-[19px] leading-none tracking-tight truncate inline-flex items-center gap-0.5">
+              Sorai
+              <SoraiSparkle className="w-4 h-4 -mt-1.5" />
+            </h1>
+            <span className="px-2 py-0.5 text-[9px] font-display font-bold uppercase t-a5 border-[1.5px] t-border rounded-full">
               {state.pet.name}
             </span>
           </div>
@@ -36,7 +41,7 @@ export default function TopBar() {
           type="button"
           onClick={() => openModal('themes')}
           title="Switch Light / Dark Theme"
-          className="w-8 h-8 rounded-xl t-a5 border-2 t-border shadow-[2px_2px_0px_var(--shadow)] text-sm flex items-center justify-center active:translate-y-[1px]"
+          className="w-8 h-8 rounded-full t-a5 border-2 t-border shadow-[2px_2px_0px_var(--shadow)] text-sm flex items-center justify-center active:translate-y-[1px]"
         >
           🎨
         </button>
@@ -44,11 +49,11 @@ export default function TopBar() {
           type="button"
           onClick={cycleCurrency}
           title="Switch Currency"
-          className="w-8 h-8 rounded-xl t-a3 border-2 t-border shadow-[2px_2px_0px_var(--shadow)] font-display font-bold text-xs flex items-center justify-center active:translate-y-[1px]"
+          className="w-8 h-8 rounded-full t-a3 border-2 t-border shadow-[2px_2px_0px_var(--shadow)] font-display font-bold text-xs flex items-center justify-center active:translate-y-[1px]"
         >
           {state.currency}
         </button>
-        <div className="px-2 py-1.5 t-surface border-2 t-border rounded-xl shadow-[2px_2px_0px_var(--shadow)] text-[10px] font-display font-bold">
+        <div className="px-2.5 py-1.5 t-surface border-2 t-border rounded-full shadow-[2px_2px_0px_var(--shadow)] text-[10px] font-display font-bold">
           {dateLabel}
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 export const THEMES = [
-  { id: 'cream',    name: 'Cream Paper',   mode: 'Light', bg: '#FAF5EC', card: '#FFFFFF', dot: '#FF6B5B', dot2: '#FFD84D', dot3: '#5CE1B8' },
+  { id: 'cream',    name: 'Cream Paper',   mode: 'Light', bg: '#FAF3E3', card: '#FFFDF7', dot: '#EE6553', dot2: '#FCD353', dot3: '#5CE1B8' },
   { id: 'matcha',   name: 'Matcha Sketch', mode: 'Light', bg: '#F1F7EE', card: '#FCFDF9', dot: '#7ED957', dot2: '#FF9E7D', dot3: '#FFE46B' },
   { id: 'lavender', name: 'Lavender Zine', mode: 'Light', bg: '#F5F0FF', card: '#FFFFFF', dot: '#A78BFA', dot2: '#FF7EB6', dot3: '#FDE047' },
   { id: 'midnight', name: 'Midnight Ink',  mode: 'Dark',  bg: '#111118', card: '#1D1D29', dot: '#FF6B5B', dot2: '#FFD84D', dot3: '#5CE1B8' },

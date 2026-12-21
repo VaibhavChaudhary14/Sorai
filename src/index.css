@@ -6,21 +6,27 @@
  * 6 SWITCHABLE NEO-BRUTALIST THEMES (3 LIGHT, 3 DARK)
  * ===================================================================== */
 :root, [data-theme="cream"] {
-  --bg: #FAF5EC;
-  --backdrop: #EFE7D8;
-  --surface: #FFFFFF;
-  --surface-2: #F4EDE0;
-  --ink: #18181B;
-  --muted: #5C5954;
-  --border: #18181B;
-  --shadow: #18181B;
-  --accent-1: #FF6B5B; /* Coral */
-  --accent-2: #FFD84D; /* Sunshine */
+  --bg: #FAF3E3;
+  --backdrop: #EFE3C8;
+  --surface: #FFFDF7;
+  --surface-2: #F3E9D2;
+  --ink: #141414;
+  --muted: #5C554B;
+  --border: #141414;
+  --shadow: #141414;
+  --accent-1: #EE6553; /* Sorai Logo Coral */
+  --accent-2: #FCD353; /* Sorai Logo Golden Yellow */
   --accent-3: #5CE1B8; /* Mint */
   --accent-4: #7CC6FE; /* Sky */
   --accent-5: #C9A7FF; /* Lavender */
-  --accent-ink: #18181B;
-  --dot-color: rgba(24, 24, 27, 0.12);
+  --accent-ink: #141414;
+  --dot-color: rgba(20, 20, 20, 0.11);
+  /* Exact Sorai logo colors for pins, sticks & arc rails */
+  --logo-coral: #EE6553;
+  --logo-coral-light: #F48272;
+  --logo-yellow: #FCD353;
+  --logo-cream: #FDF2D3;
+  --logo-highlight: #FFF9EC;
 }
 
 [data-theme="matcha"] {
@@ -38,7 +44,7 @@
   --accent-4: #76D7C4; /* Mint Tea */
   --accent-5: #C8B6FF; /* Lilac */
   --accent-ink: #16291D;
-  --dot-color: rgba(22, 41, 29, 0.12);
+  --dot-color: rgba(22, 41, 29, 0.11);
 }
 
 [data-theme="lavender"] {
@@ -56,7 +62,7 @@
   --accent-4: #93C5FD; /* Periwinkle */
   --accent-5: #A78BFA; /* Violet */
   --accent-ink: #1E1233;
-  --dot-color: rgba(30, 18, 51, 0.12);
+  --dot-color: rgba(30, 18, 51, 0.11);
 }
 
 [data-theme="midnight"] {
@@ -139,16 +145,237 @@ body {
 .t-a4 { background-color: var(--accent-4); color: var(--accent-ink); }
 .t-a5 { background-color: var(--accent-5); color: var(--accent-ink); }
 
+.editorial-italic {
+  font-family: 'Fraunces', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
 .neo-card {
-  border: 2.5px solid var(--border);
-  box-shadow: 3.5px 3.5px 0px var(--shadow);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+  border: 2px solid var(--border);
+  box-shadow: 0px 4px 0px var(--logo-yellow), 3px 5px 0px var(--shadow);
+  border-radius: 22px 24px 20px 23px / 23px 20px 24px 22px;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.2s ease;
 }
 
 .neo-card-sm {
   border: 2px solid var(--border);
-  box-shadow: 2.5px 2.5px 0px var(--shadow);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+  box-shadow: 0px 3px 0px var(--logo-coral-light), 2.5px 4px 0px var(--shadow);
+  border-radius: 18px 20px 17px 19px / 19px 17px 20px 18px;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.2s ease;
+}
+
+/* Hand-sketched misregistered print card (clean layered logo accent backing) */
+.neo-sketch {
+  position: relative;
+  border: 2px solid var(--border);
+  box-shadow: 0px 5px 0px var(--logo-coral), 3.5px 6px 0px var(--shadow);
+  border-radius: 24px 22px 26px 21px / 22px 25px 21px 24px;
+}
+.neo-sketch-mint {
+  position: relative;
+  border: 2px solid var(--border);
+  box-shadow: 0px 5px 0px var(--logo-yellow), 3.5px 6px 0px var(--shadow);
+  border-radius: 24px 22px 26px 21px / 22px 25px 21px 24px;
+}
+.neo-sketch-sky {
+  position: relative;
+  border: 2px solid var(--border);
+  box-shadow: 0px 5px 0px var(--logo-coral-light), 3.5px 6px 0px var(--shadow);
+  border-radius: 22px 25px 21px 24px / 24px 22px 25px 21px;
+}
+.neo-sketch-lav {
+  position: relative;
+  border: 2px solid var(--border);
+  box-shadow: 0px 5px 0px var(--logo-cream), 3.5px 6px 0px var(--shadow);
+  border-radius: 23px 25px 21px 24px / 22px 24px 22px 25px;
+}
+
+/* =====================================================================
+ * PINNED CARDS, LOGO-COLORED STICKS & 3->4 CLOCK-HAND ANIMATIONS
+ * ===================================================================== */
+.pin-card {
+  position: relative;
+  border: 2px solid var(--border);
+  border-radius: 20px 23px 19px 22px / 22px 19px 23px 20px;
+  box-shadow: 0px 3.5px 0px var(--rim-color, var(--logo-yellow)), 2.5px 5px 0px var(--shadow);
+  transform: rotate(var(--card-tilt, 0deg));
+  transform-origin: 12px 50%;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+  will-change: transform;
+}
+
+.pin-card-sm {
+  border-radius: 17px 19px 16px 18px / 18px 16px 19px 17px;
+  box-shadow: 0px 2.5px 0px var(--rim-color, var(--logo-coral-light)), 2px 3.5px 0px var(--shadow);
+}
+
+.pin-card-interactive {
+  cursor: pointer;
+}
+
+/* Curved side brackets behind hero cards (Screen 2 reference) */
+.pin-side-ear {
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  width: 12px;
+  border: 2px solid var(--border);
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pin-side-ear-left {
+  left: -8px;
+  border-right: none;
+  border-radius: 999px 0 0 999px;
+}
+.pin-side-ear-right {
+  right: -8px;
+  border-left: none;
+  border-radius: 0 999px 999px 0;
+}
+.pin-card-wrap:hover .pin-side-ear-left {
+  transform: translateX(-2px) rotate(-2deg);
+}
+.pin-card-wrap:hover .pin-side-ear-right {
+  transform: translateX(2px) rotate(2deg);
+}
+
+/* Clock-hand downward click swing: 3 o'clock (0deg) -> 4 o'clock (+22deg..+26deg) -> spring back */
+@keyframes clockHandDrop {
+  0% {
+    transform: rotate(var(--card-tilt, 0deg));
+  }
+  26% {
+    transform: rotate(calc(var(--card-tilt, 0deg) + 22deg));
+  }
+  42% {
+    transform: rotate(calc(var(--card-tilt, 0deg) + 19deg));
+  }
+  58% {
+    transform: rotate(calc(var(--card-tilt, 0deg) + 23deg));
+  }
+  78% {
+    transform: rotate(calc(var(--card-tilt, 0deg) - 2.5deg));
+  }
+  90% {
+    transform: rotate(calc(var(--card-tilt, 0deg) + 1.2deg));
+  }
+  100% {
+    transform: rotate(var(--card-tilt, 0deg));
+  }
+}
+
+.clock-hand-drop {
+  animation: clockHandDrop 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 25 !important;
+}
+
+/* Pin stick wiggle when its card swings downward */
+@keyframes stickWiggle {
+  0% { transform: rotate(var(--stick-rot, 0deg)) scale(1); }
+  25% { transform: rotate(calc(var(--stick-rot, 0deg) + 18deg)) scale(1.12); }
+  55% { transform: rotate(calc(var(--stick-rot, 0deg) - 10deg)) scale(1.06); }
+  80% { transform: rotate(calc(var(--stick-rot, 0deg) + 5deg)) scale(1); }
+  100% { transform: rotate(var(--stick-rot, 0deg)) scale(1); }
+}
+.stick-wiggle {
+  animation: stickWiggle 0.58s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Gentle breathing motion on mounted sticks */
+@keyframes stickIdle {
+  0%, 100% { transform: rotate(var(--stick-rot, 0deg)) translateY(0px); }
+  50% { transform: rotate(calc(var(--stick-rot, 0deg) + 3deg)) translateY(-1px); }
+}
+.stick-idle {
+  animation: stickIdle 3.4s ease-in-out infinite;
+}
+
+/* Vertical connector stick pulse between stacked cards (Screen 2) */
+@keyframes stickPulse {
+  0%, 100% { transform: scaleY(1); filter: brightness(1); }
+  50% { transform: scaleY(1.08); filter: brightness(1.08); }
+}
+.stick-pulse {
+  transform-origin: center;
+  animation: stickPulse 2.6s ease-in-out infinite;
+}
+
+/* Colored stick slide-in sparkle traveling down the vertical connector */
+@keyframes stickSlideDot {
+  0% { transform: translateY(-2px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(22px); opacity: 0; }
+}
+.stick-slide-dot {
+  animation: stickSlideDot 2.1s ease-in-out infinite;
+}
+
+/* Click flick sticks bursting subtly from the hinge pin in Sorai logo colors */
+@keyframes stickFlick {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--flick-ang, 0deg)) translateX(4px) scaleX(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: rotate(var(--flick-ang, 0deg)) translateX(12px) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--flick-ang, 0deg)) translateX(26px) scaleX(0.5);
+  }
+}
+.stick-flick-ray {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 14px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--border);
+  transform-origin: left center;
+  pointer-events: none;
+  animation: stickFlick 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 40;
+}
+
+/* Curved arc rail breathing highlight (Screen 3) */
+@keyframes arcDraw {
+  from { stroke-dashoffset: 600; opacity: 0.4; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+.arc-draw {
+  stroke-dasharray: 600;
+  animation: arcDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Floating decorative logo sticks near headers/sections */
+@keyframes stickFloat {
+  0%, 100% { transform: rotate(var(--stick-rot, 0deg)) translateY(0px) scale(1); }
+  50% { transform: rotate(calc(var(--stick-rot, 0deg) + 8deg)) translateY(-3px) scale(1.06); }
+}
+.stick-float {
+  animation: stickFloat 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-hand-drop,
+  .stick-wiggle,
+  .stick-idle,
+  .stick-pulse,
+  .stick-slide-dot,
+  .stick-flick-ray,
+  .stick-float,
+  .arc-draw {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .neo-btn {
@@ -191,7 +418,31 @@ body {
   opacity: 0.75;
 }
 
-/* Washi Tape Accent for Vision Board */
+.pill-search {
+  background-color: var(--surface);
+  color: var(--ink);
+  border: 2.5px solid var(--border);
+  box-shadow: 3px 3px 0px var(--shadow);
+  border-radius: 9999px;
+  transition: box-shadow 0.15s ease;
+}
+.pill-search:focus {
+  outline: none;
+  box-shadow: 3px 3px 0px var(--accent-4);
+}
+.pill-search::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+/* Folder tab top switcher */
+.folder-tab-active {
+  border: 2.5px solid var(--border);
+  box-shadow: 3px 3px 0px var(--shadow);
+  transform: translateY(-2px);
+}
+
+/* Washi Tape Accent for Vision Board & Polaroids */
 .washi-tape {
   position: absolute;
   top: -9px;
@@ -201,9 +452,40 @@ body {
   height: 15px;
   border: 1.5px solid #18181B;
   border-radius: 3px;
-  opacity: 0.92;
+  opacity: 0.94;
   pointer-events: none;
   z-index: 5;
+}
+
+/* Tiny hand-drawn paper pin / ring dot */
+.paper-pin {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  background-color: var(--accent-2);
+  box-shadow: 1.5px 1.5px 0px var(--shadow);
+}
+
+/* Circular postage stamp seal */
+.stamp-badge {
+  border: 2px dashed currentColor;
+  border-radius: 9999px;
+  transform: rotate(-10deg);
+}
+
+/* Crisp Polaroid white frame */
+.polaroid-frame {
+  background-color: #FFFFFF;
+  border: 2px solid var(--border);
+  padding: 5px 5px 10px 5px;
+  border-radius: 12px;
+  box-shadow: 2px 2px 0px rgba(24, 24, 27, 0.2);
+}
+
+/* Dotted journey vertical connector */
+.timeline-line {
+  border-left: 2.5px dashed var(--border);
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -234,6 +516,53 @@ body {
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-pop { animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* Sorai Logo & Aptivo-inspired Splash Animations */
+@keyframes soraiBlink {
+  0%, 44%, 48%, 94%, 100% { transform: scaleY(1); }
+  46%, 96% { transform: scaleY(0.12); }
+}
+.sorai-blink { animation: soraiBlink 3.6s ease-in-out infinite; }
+
+@keyframes soraiLook {
+  0%, 100% { transform: translate(0px, 0px); }
+  25% { transform: translate(-4px, -1px); }
+  55% { transform: translate(4px, 0px); }
+  80% { transform: translate(0px, -2px); }
+}
+.sorai-look { animation: soraiLook 2.4s ease-in-out infinite; }
+
+@keyframes soraiLookSm {
+  0%, 100% { transform: translate(0px, 0px); }
+  30% { transform: translate(-1.8px, -0.5px); }
+  65% { transform: translate(1.8px, 0px); }
+}
+.sorai-look-sm { animation: soraiLookSm 3.2s ease-in-out infinite; }
+
+@keyframes soraiBreathe {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.035) rotate(2deg); }
+}
+.sorai-breathe { animation: soraiBreathe 3.2s ease-in-out infinite; }
+
+@keyframes soraiSparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(1.18) rotate(14deg); opacity: 0.82; }
+}
+.sorai-sparkle { animation: soraiSparkle 1.8s ease-in-out infinite; }
+
+@keyframes soraiPeekUp {
+  0% { transform: translateY(110px) scale(0.9); opacity: 0; }
+  65% { transform: translateY(-10px) scale(1.02); opacity: 1; }
+  100% { transform: translateY(0px) scale(1); opacity: 1; }
+}
+.sorai-peek-up { animation: soraiPeekUp 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+@keyframes soraiWordmarkDrop {
+  0% { transform: translateY(-24px) scale(0.9); opacity: 0; }
+  100% { transform: translateY(0px) scale(1); opacity: 1; }
+}
+.sorai-wordmark-drop { animation: soraiWordmarkDrop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 .confetti-dot {
   position: fixed;

@@ -54,34 +54,49 @@ const NAV_ITEMS = [
 ];
 
 export default function BottomNav() {
-  const { state, switchTab } = useApp();
+  const { state, switchTab, openQuickAdd } = useApp();
 
   return (
-    <nav className="absolute bottom-0 inset-x-0 t-bg border-t-[2.5px] t-border px-2 pt-1.5 pb-2.5 z-30">
-      <div className="grid grid-cols-5 items-center gap-0.5">
-        {NAV_ITEMS.map((n) => {
-          const active = state.activeTab === n.id;
-          return (
-            <button
-              key={n.id}
-              type="button"
-              onClick={() => switchTab(n.id)}
-              className={`flex flex-col items-center justify-center py-1 rounded-2xl ${active ? 't-ink' : 't-muted'}`}
-            >
-              <span
-                className={`w-10 h-7 rounded-xl flex items-center justify-center transition-all ${
-                  active ? `${n.acc} border-2 t-border shadow-[2px_2px_0px_var(--shadow)]` : ''
-                }`}
+    <div className="absolute bottom-3 inset-x-3 z-30 flex items-center gap-2 pointer-events-none">
+      {/* Floating Rounded 5-Tab Pill Dock */}
+      <nav className="pointer-events-auto flex-1 t-surface border-[2.5px] t-border rounded-full shadow-[4px_4px_0px_var(--shadow)] px-1.5 py-1.5">
+        <div className="grid grid-cols-5 items-center">
+          {NAV_ITEMS.map((n) => {
+            const active = state.activeTab === n.id;
+            return (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => switchTab(n.id)}
+                className={`flex flex-col items-center justify-center py-0.5 transition-all ${active ? 't-ink' : 't-muted'}`}
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  {n.icon}
-                </svg>
-              </span>
-              <span className="text-[10px] font-display font-bold mt-0.5">{n.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+                <span
+                  className={`w-9 h-7 rounded-full flex items-center justify-center transition-all ${
+                    active ? `${n.acc} border-2 t-border shadow-[1.5px_1.5px_0px_var(--shadow)]` : ''
+                  }`}
+                >
+                  <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    {n.icon}
+                  </svg>
+                </span>
+                <span className="text-[9.5px] font-display font-bold mt-0.5 leading-none">{n.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Docked Circular Tactile Quick-Add Button */}
+      <button
+        type="button"
+        onClick={() => openQuickAdd()}
+        aria-label="Quick Add"
+        className="pointer-events-auto shrink-0 w-[52px] h-[52px] rounded-full t-a1 border-[2.5px] t-border shadow-[3.5px_3.5px_0px_var(--shadow)] active:translate-x-[2px] active:translate-y-[2px] flex items-center justify-center"
+      >
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
   );
 }

@@ -1,8 +1,9 @@
-export default function BrutalCard({ children, className = '', small = false, ...props }) {
-  const base = small ? 'neo-card-sm' : 'neo-card';
+import PinnedCard from './PinnedCard';
+
+export default function BrutalCard({ children, className = '', small = false, pin = 'left', ...props }) {
   return (
-    <div className={`${base} ${className}`} {...props}>
+    <PinnedCard small={small} pin={pin} className={className} {...props}>
       {children}
-    </div>
+    </PinnedCard>
   );
 }

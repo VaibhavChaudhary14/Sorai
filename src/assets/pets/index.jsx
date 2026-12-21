@@ -46,7 +46,7 @@ export const PET_PERSONALITIES = [
 export function PetAvatar({ species = 'pip', accessory = 'none', sizeClass = 'w-12 h-12', extraClass = 'pet-idle' }) {
   const Body = PET_COMPONENTS[species] || Ziggy;
   return (
-    <svg className={`${sizeClass} ${extraClass} shrink-0`} viewBox="0 0 64 64" fill="none" aria-label={species}>
+    <svg className={`${sizeClass} ${extraClass} shrink-0`} viewBox="-2 -2 68 68" fill="none" aria-label={species}>
       <Body />
       <PetAccessories accessory={accessory} />
     </svg>
