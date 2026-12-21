@@ -141,6 +141,11 @@ export default function DoPage() {
             </PinnedCard>
           </div>
 
+          {state.habits.length === 0 ? (
+            <PinnedCard small pin="top" stickColor="yellow" className="t-surface p-5 text-center text-xs font-bold t-muted">
+              No habits yet. Tap + Habit to add your first one.
+            </PinnedCard>
+          ) : (
           <LogoArcRail>
             {state.habits.map((h, idx) => {
               const tilts = [-1.4, -0.4, 0.7, 1.4];
@@ -197,6 +202,7 @@ export default function DoPage() {
               );
             })}
           </LogoArcRail>
+          )}
         </div>
       ) : (
         <div className="space-y-3.5">

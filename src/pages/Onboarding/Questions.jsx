@@ -51,6 +51,23 @@ export default function Questions() {
       </div>
 
       <div>
+        <label className="block text-[11px] font-display font-bold uppercase mb-1.5">
+          Morning Pet Reflection Time
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            type="time"
+            value={obDraft.morningTime || '08:00'}
+            onChange={(e) => setObDraft((prev) => ({ ...prev, morningTime: e.target.value }))}
+            className="px-3.5 py-2 rounded-full neo-input text-xs font-bold"
+          />
+          <span className="text-[11px] font-bold t-muted">
+            Your pet will recap yesterday &amp; suggest what to keep, improve, or drop.
+          </span>
+        </div>
+      </div>
+
+      <div>
         <label className="block text-[11px] font-display font-bold uppercase mb-1.5">Current Life Season / Top Focus</label>
         <div className="flex flex-wrap gap-1.5">
           {FOCUSES.map((f) => (

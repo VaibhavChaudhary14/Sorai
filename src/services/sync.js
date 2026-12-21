@@ -16,10 +16,31 @@ export function normalizeDailyState(state) {
   const readDate = state.readBriefsToday?.date;
   if (readDate === TODAY_STR) return state;
 
+  const prevHabits = state.habits || [];
+  const prevTodos = state.todos || [];
+  const habitsCompleted = prevHabits.filter((h) => h.completedToday).map((h) => h.name);
+  const habitsMissed = prevHabits.filter((h) => !h.completedToday).map((h) => h.name);
+  const todosPending = prevTodos.filter((t) => !t.done).map((t) => t.title);
+  const spentAmount = (state.transactions || [])
+    .filter((t) => t.type === 'expense' && t.date === readDate)
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+
   return {
     ...state,
+    yesterdaySnapshot: {
+      date: readDate || TODAY_STR,
+      habitsDone: habitsCompleted.length,
+      habitsTotal: prevHabits.length,
+      habitsCompleted,
+      habitsMissed,
+      todosDone: prevTodos.filter((t) => t.done).length,
+      todosTotal: prevTodos.length,
+      todosPending,
+      briefsRead: state.readBriefsToday?.ids?.length || 0,
+      spentAmount,
+    },
     readBriefsToday: { date: TODAY_STR, ids: [] },
-    habits: (state.habits || []).map((h) => ({
+    habits: prevHabits.map((h) => ({
       ...h,
       completedToday: false,
       weekHistory: h.weekHistory ? [...h.weekHistory] : [false, false, false, false, false, false, false],

@@ -4,7 +4,7 @@ import { BurstMark } from '../../components/common/ScrapbookDoodles';
 import { useApp } from '../../context/AppContext';
 
 export default function Auth() {
-  const { obAuthMode, setObAuthMode, obDraft, setObDraft, setObStep, signIn, quickDemoLogin } = useApp();
+  const { obAuthMode, setObAuthMode, obDraft, setObDraft, setObStep, signIn, signInWithGoogle, sendPasswordReset } = useApp();
   const [siEmail, setSiEmail] = useState('');
   const [siPin, setSiPin] = useState('');
 
@@ -26,7 +26,6 @@ export default function Auth() {
 
   return (
     <div className="space-y-4 animate-pop pb-3">
-      {/* Frame 3 of the Aptivo moodboard: giant animated Sorai flower centered on warm cream */}
       <div className="flex flex-col items-center text-center pt-1 pb-1">
         <SoraiLogo className="w-40 h-44" showSparkle={true} animated={true} />
         <h1 className="font-serif font-bold text-[26px] leading-[1.15] mt-1">
@@ -40,7 +39,6 @@ export default function Auth() {
         </p>
       </div>
 
-      {/* Sign Up / Sign In Toggle */}
       <div className="p-1 t-surface border-2 t-border rounded-full grid grid-cols-2 gap-1 shadow-[2px_2px_0px_var(--shadow)]">
         <button
           type="button"
@@ -76,9 +74,9 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Email or Handle</label>
+            <label className="block text-[11px] font-display font-bold uppercase mb-1">Email</label>
             <input
-              type="text"
+              type="email"
               required
               value={obDraft.email}
               onChange={(e) => setObDraft((prev) => ({ ...prev, email: e.target.value }))}
@@ -87,14 +85,14 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Quick 4-Digit PIN or Password</label>
+            <label className="block text-[11px] font-display font-bold uppercase mb-1">Password (min 6 chars)</label>
             <input
               type="password"
               required
-              minLength={4}
+              minLength={6}
               value={obDraft.pin}
               onChange={(e) => setObDraft((prev) => ({ ...prev, pin: e.target.value }))}
-              placeholder="••••"
+              placeholder="••••••"
               className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
@@ -105,9 +103,9 @@ export default function Auth() {
       ) : (
         <form onSubmit={handleSignin} className="neo-sketch rounded-3xl t-surface p-4 space-y-3">
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">Saved Email or Handle</label>
+            <label className="block text-[11px] font-display font-bold uppercase mb-1">Email</label>
             <input
-              type="text"
+              type="email"
               required
               value={siEmail}
               onChange={(e) => setSiEmail(e.target.value)}
@@ -116,28 +114,36 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-display font-bold uppercase mb-1">PIN / Password</label>
+            <label className="block text-[11px] font-display font-bold uppercase mb-1">Password</label>
             <input
               type="password"
               required
               value={siPin}
               onChange={(e) => setSiPin(e.target.value)}
-              placeholder="••••"
+              placeholder="••••••"
               className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
             />
           </div>
           <button type="submit" className="w-full py-3 rounded-full t-a2 neo-btn font-display font-bold text-sm">
             Sign In to My World →
           </button>
+          <button
+            type="button"
+            onClick={() => sendPasswordReset(siEmail)}
+            className="w-full text-center text-[11px] font-display font-bold underline t-muted"
+          >
+            Forgot password? Send reset email
+          </button>
         </form>
       )}
 
       <button
         type="button"
-        onClick={quickDemoLogin}
-        className="w-full py-2.5 rounded-full t-surface-2 neo-btn-sm font-display font-bold text-xs"
+        onClick={signInWithGoogle}
+        className="w-full py-2.5 rounded-full t-surface-2 neo-btn-sm font-display font-bold text-xs flex items-center justify-center gap-2"
       >
-        ⚡ Quick Demo Login (Explore Instantly)
+        <span>🌐</span>
+        <span>Continue with Google</span>
       </button>
     </div>
   );

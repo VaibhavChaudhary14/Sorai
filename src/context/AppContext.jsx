@@ -17,7 +17,9 @@ import {
   syncPotToVisions,
   withSyncMeta,
 } from '../services/sync';
-import { generatePetDailyNoteText } from '../services/gemini';
+import { fetchDailyNewsBriefs, generatePetReflection } from '../services/gemini';
+import { isMorningReflectionDue, scheduleMorningPetNotification } from '../services/notifications';
+import { isSupabaseConfigured, supabase } from '../services/supabase';
 import { getPetQuip, spawnConfetti } from '../services/helpers';
 import { useTheme } from './ThemeContext';
 
@@ -33,6 +35,7 @@ const INITIAL_OB_DRAFT = {
   petPersonality: 'hype',
   role: 'Builder / Maker',
   rhythm: 'Early Bird 🌅',
+  morningTime: '08:00',
   focus: 'Shipping Projects',
   mantra: 'Small joyful steps build big magic ✨',
   modules: [
@@ -79,6 +82,8 @@ export function AppProvider({ children }) {
   const [qaMode, setQaMode] = useState('todo');
   const [selectedMood, setSelectedMood] = useState('Fired Up');
   const [actionModal, setActionModal] = useState(null);
+  const [newsBriefs, setNewsBriefs] = useState(() => NEWS_LIBRARY);
+  const [isLoadingNews, setIsLoadingNews] = useState(false);
   const [shuffledNewsOrder, setShuffledNewsOrder] = useState(() => NEWS_LIBRARY.map((n) => n.id));
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [petQuip, setPetQuip] = useState('');
@@ -104,6 +109,167 @@ export function AppProvider({ children }) {
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMsg(''), 2200);
   }, []);
+
+  const refreshNewsBriefs = useCallback(
+    async (fieldsOverride) => {
+      const cats = fieldsOverride || state?.myFields || [];
+      setIsLoadingNews(true);
+      const list = await fetchDailyNewsBriefs(cats);
+      if (Array.isArray(list) && list.length > 0) {
+        setNewsBriefs(list);
+        setShuffledNewsOrder(list.map((n) => n.id));
+      }
+      setIsLoadingNews(false);
+    },
+    [state?.myFields]
+  );
+
+  // Sync Supabase auth session & load cloud profile on mount
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let mounted = true;
+
+    const loadCloudProfile = async (user, isFreshSignIn = false, sessionToken = '') => {
+      if (!user || !mounted) return;
+      const { data: prof } = await supabase
+        .from('user_profiles')
+        .select('app_state, onboarded')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      const provider = user.app_metadata?.provider || 'email';
+      const displayName =
+        prof?.app_state?.profile?.name ||
+        user.user_metadata?.full_name ||
+        user.email?.split('@')[0] ||
+        'Friend';
+
+      if (isFreshSignIn && sessionToken) {
+        const guardKey = `sorai_mail_${user.id}_${sessionToken.slice(-12)}`;
+        if (!sessionStorage.getItem(guardKey)) {
+          sessionStorage.setItem(guardKey, '1');
+          supabase.functions
+            .invoke('send-email', {
+              body: {
+                type: prof?.onboarded ? 'signin' : 'welcome',
+                userName: displayName,
+                petName: prof?.app_state?.pet?.name || 'Pip',
+                morningTime: prof?.app_state?.profile?.morningTime || '08:00',
+                provider,
+              },
+            })
+            .catch(() => {});
+        }
+      }
+
+      if (prof?.app_state && prof.onboarded && mounted) {
+        const normalized = normalizeDailyState({ ...prof.app_state, email: user.email });
+        setActiveEmailState(user.email);
+        persistActiveEmail(user.email);
+        setState(normalized);
+        applyTheme(normalized.theme);
+        setPetQuip(getPetQuip(normalized, 'idle'));
+      } else if (isFreshSignIn && mounted) {
+        setObDraft((prev) => ({
+          ...prev,
+          email: user.email || prev.email,
+          name: prev.name || displayName,
+        }));
+        setObStep(2);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) loadCloudProfile(data.session.user, false);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        loadCloudProfile(session.user, event === 'SIGNED_IN', session.access_token || '');
+      }
+    });
+
+    return () => {
+      mounted = false;
+      sub?.subscription?.unsubscribe();
+    };
+  }, [applyTheme]);
+
+  // Debounced cloud sync for authenticated Supabase users
+  const cloudSyncTimerRef = useRef(null);
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !state || !state.onboarded) return;
+    clearTimeout(cloudSyncTimerRef.current);
+    cloudSyncTimerRef.current = setTimeout(async () => {
+      const { data } = await supabase.auth.getSession();
+      const user = data?.session?.user;
+      if (!user) return;
+      await supabase.from('user_profiles').upsert(
+        {
+          user_id: user.id,
+          email: user.email || state.email,
+          name: state.profile?.name || 'Friend',
+          morning_time: state.profile?.morningTime || '08:00',
+          timezone: state.profile?.timezone || 'UTC',
+          pet_species: state.pet?.species || 'pip',
+          pet_name: state.pet?.name || 'Pip',
+          pet_accessory: state.pet?.accessory || 'none',
+          pet_personality: state.pet?.personality || 'hype',
+          my_fields: state.myFields || [],
+          news_length: state.newsLength || '30',
+          onboarded: !!state.onboarded,
+          app_state: state,
+        },
+        { onConflict: 'user_id' }
+      );
+
+      const habitsCompleted = (state.habits || []).filter((h) => h.completedToday).map((h) => h.name);
+      const habitsMissed = (state.habits || []).filter((h) => !h.completedToday).map((h) => h.name);
+      const todosPending = (state.todos || []).filter((t) => !t.done).map((t) => t.title);
+      const spentToday = (state.transactions || [])
+        .filter((t) => t.type === 'expense' && t.date === TODAY_STR)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      await supabase.from('daily_activity_logs').upsert(
+        {
+          user_id: user.id,
+          log_date: TODAY_STR,
+          habits_done: habitsCompleted.length,
+          habits_total: (state.habits || []).length,
+          habits_completed_names: habitsCompleted,
+          habits_missed_names: habitsMissed,
+          todos_done: (state.todos || []).filter((t) => t.done).length,
+          todos_total: (state.todos || []).length,
+          todos_pending_titles: todosPending,
+          briefs_read: state.readBriefsToday?.ids?.length || 0,
+          spent_amount: spentToday,
+          mood: state.yesterdayCheckin?.mood || 'Fired Up',
+          mood_emoji: state.yesterdayCheckin?.moodEmoji || '🔥',
+          energy: Number(state.yesterdayCheckin?.energy || 4),
+          win: state.yesterdayCheckin?.win || '',
+          note: state.yesterdayCheckin?.note || '',
+        },
+        { onConflict: 'user_id,log_date' }
+      );
+    }, 1200);
+    return () => clearTimeout(cloudSyncTimerRef.current);
+  }, [state]);
+
+  // Fetch personalized daily news when onboarded or fields change
+  useEffect(() => {
+    if (state?.onboarded) {
+      refreshNewsBriefs(state.myFields);
+    }
+  }, [state?.onboarded, state?.email]);
+
+  // Schedule Capacitor local notification when morningTime or pet name changes
+  useEffect(() => {
+    if (!state?.onboarded) return;
+    scheduleMorningPetNotification({
+      petName: state.pet?.name || 'Pip',
+      morningTime: state.profile?.morningTime || '08:00',
+    });
+  }, [state?.onboarded, state?.profile?.morningTime, state?.pet?.name]);
 
   // Cross-tab real-time localStorage auto-sync
   useEffect(() => {
@@ -220,12 +386,45 @@ export function AppProvider({ children }) {
 
   // Auth & Onboarding actions
   const signIn = useCallback(
-    (rawEmail, rawPin) => {
+    async (rawEmail, rawPin) => {
       const email = rawEmail.trim().toLowerCase();
-      const pin = rawPin.trim();
+      const password = rawPin.trim();
+
+      if (isSupabaseConfigured && supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          showToast(error.message || 'Sign in failed. Check email & password.');
+          return false;
+        }
+        const user = data?.user;
+        if (user) {
+          const { data: prof } = await supabase
+            .from('user_profiles')
+            .select('app_state, onboarded')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          if (prof?.app_state && prof.onboarded) {
+            const normalized = normalizeDailyState({ ...prof.app_state, email, isDemo: undefined });
+            setActiveEmailState(email);
+            persistActiveEmail(email);
+            setState(normalized);
+            applyTheme(normalized.theme);
+            setPetQuip(getPetQuip(normalized, 'idle'));
+            showToast(`Welcome back, ${normalized.profile.name}! ✨`);
+            return true;
+          }
+          // Authenticated user with no completed profile yet -> continue onboarding
+          setObDraft((prev) => ({ ...prev, email }));
+          setObStep(2);
+          showToast('Finish setting up your Sorai world! ✨');
+          return true;
+        }
+      }
+
       const acc = accounts[email];
-      if (!acc || acc.pin !== pin) {
-        showToast('Account not found or wrong PIN! Try Sign Up or Demo.');
+      if (!acc) {
+        showToast('Account not found! Try Sign Up.');
         return false;
       }
       const normalized = normalizeDailyState(acc);
@@ -240,25 +439,6 @@ export function AppProvider({ children }) {
     [accounts, applyTheme, showToast]
   );
 
-  const quickDemoLogin = useCallback(() => {
-    const demoEmail = 'demo@sorai.app';
-    let demoAcc = accounts[demoEmail];
-    if (!demoAcc) {
-      demoAcc = createDefaultAccountData({ name: 'Alex', email: demoEmail, pin: '1234', onboarded: true });
-      const nextAccs = { ...accounts, [demoEmail]: demoAcc };
-      setAccounts(nextAccs);
-      saveAccounts(nextAccs, showToast);
-    }
-    const normalized = normalizeDailyState(demoAcc);
-    setActiveEmailState(demoEmail);
-    persistActiveEmail(demoEmail);
-    setState(normalized);
-    applyTheme(normalized.theme);
-    setPetQuip(getPetQuip(normalized, 'idle'));
-    spawnConfetti();
-    showToast('Entered Demo World! 🌼');
-  }, [accounts, applyTheme, showToast]);
-
   const toggleObArray = useCallback((key, val) => {
     setObDraft((prev) => ({
       ...prev,
@@ -267,8 +447,9 @@ export function AppProvider({ children }) {
   }, []);
 
   const finishOnboarding = useCallback(
-    (event) => {
-      const email = obDraft.email || `user_${Date.now()}@sorai.app`;
+    async (event) => {
+      const email = (obDraft.email || `user_${Date.now()}@sorai.app`).trim().toLowerCase();
+      const password = (obDraft.pin || '').trim();
       const habitAccs = ['t-a3', 't-a4', 't-a2', 't-a5', 't-a1'];
       const habitList = [...obDraft.starterHabits];
       if (obDraft.customHabit.trim()) habitList.push(obDraft.customHabit.trim());
@@ -286,10 +467,10 @@ export function AppProvider({ children }) {
       const newAcc = createDefaultAccountData({
         name: obDraft.name || 'Friend',
         email,
-        pin: obDraft.pin || '1234',
         onboarded: true,
         role: obDraft.role,
         rhythm: obDraft.rhythm,
+        morningTime: obDraft.morningTime || '08:00',
         focus: obDraft.focus,
         mantra: obDraft.mantra,
         petSpecies: obDraft.petSpecies,
@@ -392,6 +573,27 @@ export function AppProvider({ children }) {
         }
       }
 
+      if (isSupabaseConfigured && supabase && password.length >= 6) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!sessionData?.session?.user) {
+          const { error: signUpErr } = await supabase.auth.signUp({ email, password });
+          if (signUpErr) {
+            showToast(signUpErr.message || 'Could not create account.');
+            return;
+          }
+        }
+        supabase.functions
+          .invoke('send-email', {
+            body: {
+              type: 'welcome',
+              userName: newAcc.profile.name,
+              petName: newAcc.pet.name,
+              morningTime: newAcc.profile.morningTime,
+            },
+          })
+          .catch(() => {});
+      }
+
       const nextAccs = { ...accounts, [email]: newAcc };
       setAccounts(nextAccs);
       saveAccounts(nextAccs, showToast);
@@ -413,7 +615,7 @@ export function AppProvider({ children }) {
       ...prev,
       name: state.profile.name,
       email: state.email,
-      pin: state.pin,
+      morningTime: state.profile.morningTime || '08:00',
       petSpecies: state.pet.species,
       petName: state.pet.name,
       petAccessory: state.pet.accessory,
@@ -422,8 +624,48 @@ export function AppProvider({ children }) {
     updateState({ onboarded: false });
   }, [closeModal, state, updateState]);
 
-  const signOut = useCallback(() => {
+  const signInWithGoogle = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      showToast('Google sign-in requires Supabase configuration.');
+      return;
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) {
+      showToast(error.message || 'Could not start Google sign-in.');
+    }
+  }, [showToast]);
+
+  const sendPasswordReset = useCallback(
+    async (rawEmail) => {
+      const email = String(rawEmail || '').trim().toLowerCase();
+      if (!email) {
+        showToast('Enter your email first.');
+        return;
+      }
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin,
+        });
+        if (error) {
+          showToast(error.message || 'Could not send reset email.');
+          return;
+        }
+        showToast('Password reset link sent to your email! 📬');
+      } else {
+        showToast('Password reset requires Supabase connection.');
+      }
+    },
+    [showToast]
+  );
+
+  const signOut = useCallback(async () => {
     closeModal();
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
     persistActiveEmail(null);
     setActiveEmailState(null);
     setState(null);
@@ -442,31 +684,49 @@ export function AppProvider({ children }) {
     });
   }, [showToast, updateState]);
 
-  // AI Daily Note
+  // AI Daily Note & Morning Reflection Scheduler
   const generatePetDailyNote = useCallback(
     async (stateOverride = null) => {
       const targetState = stateOverride || state;
       if (isGeneratingAI || !targetState) return;
       setIsGeneratingAI(true);
-      const text = await generatePetDailyNoteText(targetState);
+      const reflection = await generatePetReflection(targetState);
       const newNote = {
         id: `dn_${Date.now()}`,
         date: TODAY_STR,
-        moodEmoji: targetState.yesterdayCheckin.moodEmoji,
-        text,
+        moodEmoji: reflection.moodEmoji || targetState.yesterdayCheckin.moodEmoji,
+        summary: reflection.summary,
+        keep: reflection.keep,
+        improve: reflection.improve,
+        drop: reflection.drop,
+        text: reflection.fullNote,
       };
       updateState((prev) => {
         const nextNotes = [...prev.dailyNotes];
         const idx = nextNotes.findIndex((n) => n.date === TODAY_STR);
         if (idx >= 0) nextNotes[idx] = newNote;
         else nextNotes.unshift(newNote);
-        return { ...prev, dailyNotes: nextNotes };
+        return { ...prev, dailyNotes: nextNotes, lastReflectionDate: TODAY_STR };
       });
       setIsGeneratingAI(false);
-      showToast(`${targetState.pet.name} wrote your daily note! ✨`);
+      showToast(`${targetState.pet.name}'s morning reflection is ready! ✨`);
     },
     [isGeneratingAI, showToast, state, updateState]
   );
+
+  // Auto-trigger morning reflection at user's selected morningTime
+  useEffect(() => {
+    if (!state?.onboarded) return;
+    if (isMorningReflectionDue(state) && !isGeneratingAI) {
+      generatePetDailyNote(state);
+    }
+    const interval = setInterval(() => {
+      if (isMorningReflectionDue(state) && !isGeneratingAI) {
+        generatePetDailyNote(state);
+      }
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [state, isGeneratingAI, generatePetDailyNote]);
 
   // Briefs actions — AUTO-SYNCS to "Read N Briefs" Habit + Pet hearts!
   const toggleSaveBrief = useCallback(
@@ -1180,7 +1440,8 @@ export function AppProvider({ children }) {
     setObDraft,
     toggleObArray,
     signIn,
-    quickDemoLogin,
+    signInWithGoogle,
+    sendPasswordReset,
     finishOnboarding,
     replayOnboarding,
     signOut,
@@ -1210,6 +1471,9 @@ export function AppProvider({ children }) {
     switchTab,
     cycleCurrency,
     // News
+    newsBriefs,
+    isLoadingNews,
+    refreshNewsBriefs,
     shuffledNewsOrder,
     shuffleBriefs,
     toggleSaveBrief,

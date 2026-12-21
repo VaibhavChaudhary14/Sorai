@@ -103,6 +103,22 @@ export default function PetHouseDrawer() {
             className="w-full px-3.5 py-2 rounded-full neo-input text-xs font-bold"
           />
         </div>
+        <div>
+          <label className="block text-[10px] font-display font-bold uppercase mb-1">
+            Morning Reflection Time ⏰
+          </label>
+          <input
+            type="time"
+            value={state.profile?.morningTime || '08:00'}
+            onChange={(e) =>
+              updateState((prev) => ({
+                ...prev,
+                profile: { ...prev.profile, morningTime: e.target.value },
+              }))
+            }
+            className="w-full px-3.5 py-2 rounded-full neo-input text-xs font-bold"
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 pt-2.5 border-t-2 border-dashed t-border">

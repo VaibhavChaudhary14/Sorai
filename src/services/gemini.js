@@ -1,56 +1,147 @@
 import { PET_PERSONALITIES } from '../assets/pets';
+import { TODAY_STR } from '../data/constants';
+import { NEWS_LIBRARY } from '../data/news';
+import { isSupabaseConfigured, supabase } from './supabase';
 
-export async function generatePetDailyNoteText(state) {
-  const ck = state.yesterdayCheckin;
-  const doneHabits = state.habits.filter((h) => h.completedToday).length;
-  const doneTodos = state.todos.filter((t) => t.done).length;
-  const petName = state.pet.name;
-  const userName = state.profile.name;
-  const pObj = PET_PERSONALITIES.find((p) => p.id === state.pet.personality) || PET_PERSONALITIES[0];
-  const activeVision = state.visions.find((v) => v.status !== 'Manifested ✨')?.title || 'your big dreams';
+function buildSnapshot(state) {
+  const ck = state.yesterdayCheckin || {};
+  const habits = state.habits || [];
+  const todos = state.todos || [];
+  const ySnap = state.yesterdaySnapshot || null;
 
-  const systemPrompt = `You are ${petName}, a whimsical virtual pet companion with a "${pObj.label}" personality (${pObj.desc}) inside Sorai. Write a warm, personalized morning note to ${userName} (2-3 sentences, max 55 words, 2 emojis) reflecting on how yesterday went and encouraging them for today.`;
-  const userPrompt = `User role: ${state.profile.role}, focus: ${state.profile.focus}, rhythm: ${state.profile.rhythm}. Yesterday's mood: ${ck.mood} (${ck.moodEmoji}), energy: ${ck.energy}/5, win: "${ck.win || 'showed up'}", note: "${ck.note || 'none'}". Today: ${doneHabits}/${state.habits.length} habits done, ${doneTodos}/${state.todos.length} tasks done, active vision: "${activeVision}".`;
+  const habitsCompleted = ySnap
+    ? ySnap.habitsCompleted || []
+    : habits.filter((h) => h.completedToday).map((h) => h.name);
+  const habitsMissed = ySnap
+    ? ySnap.habitsMissed || []
+    : habits.filter((h) => !h.completedToday).map((h) => h.name);
+  const todosPending = ySnap
+    ? ySnap.todosPending || []
+    : todos.filter((t) => !t.done).map((t) => t.title);
 
-  let generatedText = '';
-  try {
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
-    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-    const payload = {
-      contents: [{ parts: [{ text: userPrompt }] }],
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-    };
+  const spentAmount = ySnap
+    ? Number(ySnap.spentAmount || 0)
+    : (state.transactions || [])
+        .filter((t) => t.type === 'expense')
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
 
-    if (apiKey) {
-      let response = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+  return {
+    userName: state.profile?.name || 'Friend',
+    role: state.profile?.role || 'Builder',
+    focus: state.profile?.focus || 'Shipping Projects',
+    morningTime: state.profile?.morningTime || '08:00',
+    petName: state.pet?.name || 'Pip',
+    petSpecies: state.pet?.species || 'pip',
+    petPersonality: state.pet?.personality || 'hype',
+    habitsDone: ySnap ? ySnap.habitsDone : habitsCompleted.length,
+    habitsTotal: ySnap ? ySnap.habitsTotal : habits.length,
+    habitsCompleted,
+    habitsMissed,
+    todosDone: ySnap ? ySnap.todosDone : todos.filter((t) => t.done).length,
+    todosTotal: ySnap ? ySnap.todosTotal : todos.length,
+    todosPending,
+    briefsRead: ySnap ? ySnap.briefsRead : state.readBriefsToday?.ids?.length || 0,
+    spentAmount,
+    mood: ck.mood || 'Fired Up',
+    moodEmoji: ck.moodEmoji || '🔥',
+    energy: ck.energy || 4,
+    win: ck.win || '',
+    note: ck.note || '',
+  };
+}
+
+function buildOfflineReflection(state, snapshot) {
+  const petName = snapshot.petName;
+  const userName = snapshot.userName;
+  const pObj = PET_PERSONALITIES.find((p) => p.id === snapshot.petPersonality) || PET_PERSONALITIES[0];
+  const activeVision = state.visions?.find((v) => v.status !== 'Manifested ✨')?.title || 'your big dreams';
+
+  const summary = `Yesterday you finished ${snapshot.habitsDone}/${snapshot.habitsTotal} habits and ${snapshot.todosDone}/${snapshot.todosTotal} tasks with ${snapshot.mood.toLowerCase()} energy (${snapshot.energy}/5).`;
+  const keep = snapshot.habitsCompleted.length
+    ? [`Keep ${snapshot.habitsCompleted[0]} — it's building real momentum.`]
+    : [`Keep showing up for your daily check-in.`];
+  const improve = snapshot.habitsMissed.length
+    ? [`Improve consistency on "${snapshot.habitsMissed[0]}" by pairing it with your morning routine.`]
+    : [`Lock in your top 1 priority before checking messages.`];
+  const drop = snapshot.todosPending.length > 2
+    ? [`Drop or defer "${snapshot.todosPending[snapshot.todosPending.length - 1]}" so your list stays light.`]
+    : [`Drop perfectionism — small steps toward "${activeVision}" count.`];
+
+  const toneLine =
+    pObj.id === 'zen'
+      ? `Deep breath, ${userName}.`
+      : pObj.id === 'gremlin'
+        ? `Rise and shine, ${userName}!`
+        : pObj.id === 'witty'
+          ? `Morning briefing ready, ${userName}.`
+          : `So proud of you, ${userName}!`;
+
+  const fullNote = `${petName} here! ${toneLine} ${
+    snapshot.win ? `Loved your win: "${snapshot.win}". ` : ''
+  }Keep what clicked yesterday, tweak one small thing, and let's make today count ✨🐾`;
+
+  return {
+    date: TODAY_STR,
+    moodEmoji: snapshot.moodEmoji,
+    summary,
+    keep,
+    improve,
+    drop,
+    fullNote,
+  };
+}
+
+/**
+ * Generates the pet's structured morning reflection via the authenticated Supabase Edge Function.
+ * Never exposes any Gemini API key in client code.
+ */
+export async function generatePetReflection(state) {
+  const snapshot = buildSnapshot(state);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData?.session?.access_token) {
+        const { data, error } = await supabase.functions.invoke('pet-reflection', {
+          body: { snapshot },
         });
-        if (response.ok) break;
-        await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        if (!error && data?.reflection?.fullNote) {
+          return data.reflection;
+        }
       }
-      if (response && response.ok) {
-        const data = await response.json();
-        generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-      }
+    } catch {
+      // Fall back to deterministic offline reflection
     }
-  } catch {
-    // Fall back to offline note below
   }
 
-  if (!generatedText) {
-    const moodLine =
-      ck.energy <= 2
-        ? `After a low-battery ${ck.mood.toLowerCase()} day, let's take today super gently, ${userName}.`
-        : `Love that ${ck.mood.toLowerCase()} energy (${ck.energy}/5) from yesterday, ${userName}!`;
-    const winLine = ck.win
-      ? `Still cheering for "${ck.win}"!`
-      : `Showing up yesterday already counts as a huge win!`;
-    generatedText = `${petName} here! ${moodLine} ${winLine} Take one playful step toward "${activeVision}" today ✨🐾`;
-  }
+  return buildOfflineReflection(state, snapshot);
+}
 
-  return generatedText;
+/**
+ * Fetches personalized daily news briefs from the Supabase Edge Function (RSS + Gemini).
+ * Falls back to curated static library when offline or in Demo Mode.
+ */
+export async function fetchDailyNewsBriefs(categories = []) {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase.functions.invoke('daily-news', {
+        body: { categories },
+      });
+      if (!error && Array.isArray(data?.briefs) && data.briefs.length > 0) {
+        return data.briefs.map((b) => ({
+          id: b.id,
+          category: b.category,
+          title: b.title,
+          source: b.source,
+          sourceUrl: b.source_url || '',
+          time: 'Today',
+          short30: b.short30,
+          short60: b.short60,
+        }));
+      }
+    } catch {
+      // Fall back to local library
+    }
+  }
+  return NEWS_LIBRARY;
 }

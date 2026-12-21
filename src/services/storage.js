@@ -6,9 +6,9 @@ export const SESSION_KEY = 'sorai_v3_active_email';
 export function createDefaultAccountData(profile = {}) {
   const petName = profile.petName || 'Pip';
   const userName = profile.name || 'Friend';
+  const userTz = profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   return {
-    email: profile.email || 'demo@sorai.app',
-    pin: profile.pin || '1234',
+    email: profile.email || '',
     onboarded: !!profile.onboarded,
     profile: {
       name: userName,
@@ -16,13 +16,15 @@ export function createDefaultAccountData(profile = {}) {
       rhythm: profile.rhythm || 'Early Bird 🌅',
       focus: profile.focus || 'Shipping Projects',
       mantra: profile.mantra || 'Small joyful steps build big magic ✨',
+      morningTime: profile.morningTime || '08:00',
+      timezone: userTz,
     },
     pet: {
       species: profile.petSpecies || 'pip',
       name: petName,
       accessory: profile.petAccessory || 'crown',
       personality: profile.petPersonality || 'hype',
-      hearts: 5,
+      hearts: 0,
     },
     theme: profile.theme || 'cream',
     modules: profile.modules || [
@@ -38,130 +40,44 @@ export function createDefaultAccountData(profile = {}) {
     doSubTab: 'habits',
     moneySubTab: 'wallet',
     planSubTab: 'trips',
-    selectedTripId: 'trip1',
+    selectedTripId: null,
     tripDetailSubTab: 'itinerary',
     visionScope: 'month',
     currency: profile.currency || '₹',
-    monthlyBudget: Number(profile.monthlyBudget) || 35000,
+    monthlyBudget: Number(profile.monthlyBudget) || 0,
 
     newsLength: profile.newsLength || '30',
     newsCategory: 'All',
     newsSearch: '',
     myFields: profile.myFields || ['AI & Tech', 'Design', 'Finance', 'Productivity'],
-    savedBriefs: ['n2', 'n3'],
-    readBriefsToday: { date: TODAY_STR, ids: ['n2'] },
+    savedBriefs: [],
+    readBriefsToday: { date: TODAY_STR, ids: [] },
 
     yesterdayCheckin: {
-      mood: 'Fired Up',
-      moodEmoji: '🔥',
-      energy: 4,
-      win: 'Set up my personalized Sorai world!',
-      note: 'Ready for a creative, focused day.',
+      mood: '',
+      moodEmoji: '🌼',
+      energy: 3,
+      win: '',
+      note: '',
     },
-    dailyNotes: [
-      {
-        id: 'dn1',
-        date: TODAY_STR,
-        moodEmoji: '🔥',
-        text: `Hey ${userName}! 🌼 ${petName} here—so hyped for today! You're in your "${profile.focus || 'Shipping Projects'}" era, so let's knock out one tiny habit, read a 30-word brief, and keep those big dreams glowing! ✨`,
-      },
-    ],
+    dailyNotes: [],
+    lastReflectionDate: null,
+    yesterdaySnapshot: null,
     showPastNotes: false,
 
-    habits: profile.starterHabits || [
-      { id: 'h1', name: 'Read 3 News Briefs', target: '3 briefs / day', emoji: '📰', acc: 't-a4', streak: 6, completedToday: false, weekHistory: [true, true, true, true, true, true, false] },
-      { id: 'h2', name: 'Drink 2L Water', target: '8 glasses', emoji: '💧', acc: 't-a3', streak: 4, completedToday: true, weekHistory: [false, true, true, true, true, false, true] },
-      { id: 'h3', name: '20m Creative Walk', target: '20m outdoors', emoji: '🌿', acc: 't-a2', streak: 3, completedToday: false, weekHistory: [true, false, true, true, true, false, false] },
-    ],
+    habits: profile.starterHabits || [],
 
     todoFilter: 'all',
-    todos: [
-      { id: 't1', title: 'Ship one meaningful milestone today', priority: 'high', category: 'Work', done: false },
-      { id: 't2', title: 'Review my monthly budget & savings pots', priority: 'medium', category: 'Money', done: false },
-      { id: 't3', title: 'Pin a new photo to my Vision Board', priority: 'low', category: 'Personal', done: true },
-    ],
+    todos: [],
 
     walletFilter: 'All',
-    transactions: [
-      { id: 'tx1', type: 'income', title: 'Monthly Freelance / Salary', amount: 42000, category: 'Income', date: TODAY_STR },
-      { id: 'tx2', type: 'expense', title: 'Matcha & Sourdough Toast', amount: 420, category: 'Food', date: TODAY_STR },
-      { id: 'tx3', type: 'expense', title: 'Metro & City Commute', amount: 180, category: 'Transport', date: TODAY_STR },
-      { id: 'tx4', type: 'expense', title: 'Trip Flight Deposit', amount: 6500, category: 'Travel', date: '2026-12-19' },
-    ],
+    transactions: [],
 
-    eventGoals: [
-      {
-        id: 'ev1',
-        name: 'Noise-Canceling Headphones',
-        type: 'Buy an Item',
-        emoji: '🎧',
-        acc: 't-a4',
-        target: 18000,
-        entries: [{ id: 'ee1', title: 'Initial Savings Transfer', amount: 9500, date: '2026-12-14' }],
-      },
-      {
-        id: 'ev2',
-        name: 'Bestie Birthday Dinner',
-        type: 'Event',
-        emoji: '🎂',
-        acc: 't-a1',
-        target: 6000,
-        entries: [{ id: 'ee2', title: 'Custom Cake Advance', amount: 1500, date: '2026-12-18' }],
-      },
-    ],
+    eventGoals: [],
 
-    trips: [
-      {
-        id: 'trip1',
-        name: 'Goa Coastal Escape',
-        destination: 'North & South Goa',
-        startDate: '2027-01-14',
-        emoji: '🌴',
-        acc: 't-a3',
-        budget: 24000,
-        itinerary: [
-          { id: 'it1', day: 'Day 1', time: '11:00 AM', activity: 'Check-in at Fontainhas Boutique Villa' },
-          { id: 'it2', day: 'Day 1', time: '05:30 PM', activity: 'Sunset coffee & walk at Chapora Fort' },
-          { id: 'it3', day: 'Day 2', time: '09:30 AM', activity: 'Kayaking in Sal backwaters' },
-        ],
-        expenses: [
-          { id: 'te1', title: 'Round-Trip Flights', category: 'Flights', amount: 8200, date: '2026-12-18' },
-          { id: 'te2', title: 'Boutique Villa (3 Nights)', category: 'Stay', amount: 7500, date: '2026-12-19' },
-        ],
-        packing: [
-          { id: 'pk1', item: 'Sunscreen SPF 50 + Lip Balm', done: true },
-          { id: 'pk2', item: 'Film Camera & Extra Roll', done: false },
-          { id: 'pk3', item: 'Linen Shirts & Sunglasses', done: false },
-        ],
-      },
-    ],
+    trips: [],
 
-    visions: [
-      {
-        id: 'v1', scope: 'month', title: 'Launch My Dream Project',
-        affirmation: 'Done is better than perfect—ship with joy!',
-        category: 'Career', mediaType: 'art', artId: 'rocket_launch',
-        stickerId: 'sparkle', imageData: '', washiColor: '#FFD84D', acc: 't-a2', status: 'In Progress',
-      },
-      {
-        id: 'v2', scope: 'month', title: 'Cozy Cafe Mornings',
-        affirmation: 'Slow sips & calm focus every single week.',
-        category: 'Lifestyle', mediaType: 'art', artId: 'tokyo_cafe',
-        stickerId: 'coffee', imageData: '', washiColor: '#5CE1B8', acc: 't-a3', status: 'Manifested ✨',
-      },
-      {
-        id: 'v3', scope: 'year', title: 'Kyoto Blossom Adventure',
-        affirmation: 'Walking under pink petals with my camera.',
-        category: 'Travel', mediaType: 'art', artId: 'window_seat',
-        stickerId: 'sakura', imageData: '', washiColor: '#FF6B5B', acc: 't-a1', status: 'Dreaming',
-      },
-      {
-        id: 'v4', scope: 'year', title: '6-Month Peace Fund',
-        affirmation: 'Financial calm gives me total creative freedom.',
-        category: 'Money', mediaType: 'art', artId: 'savings_jar',
-        stickerId: 'crown', imageData: '', washiColor: '#C9A7FF', acc: 't-a5', status: 'In Progress',
-      },
-    ],
+    visions: [],
   };
 }
 
@@ -198,8 +114,19 @@ export function setActiveEmail(email) {
   }
 }
 
-// Client-side image resize/compression for Vision Board uploads
-export function compressUploadedImage(file, callback) {
+// Client-side image validation + resize/compression for Vision Board uploads
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export function compressUploadedImage(file, callback, onError) {
+  if (!file || !ALLOWED_IMAGE_TYPES.has(file.type)) {
+    if (onError) onError('Please choose a JPG, PNG, or WebP image.');
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    if (onError) onError('Image must be under 5 MB.');
+    return;
+  }
   const reader = new FileReader();
   reader.onload = function (e) {
     const img = new Image();

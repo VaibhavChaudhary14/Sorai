@@ -163,6 +163,11 @@ export default function MoneyPage() {
           )}
           </div>
 
+          {state.transactions.length === 0 ? (
+            <PinnedCard small pin="top" stickColor="yellow" className="t-surface p-5 text-center text-xs font-bold t-muted">
+              No transactions yet. Tap + Log to track income or spending.
+            </PinnedCard>
+          ) : (
           <LogoArcRail>
             {state.transactions.map((tx, idx) => {
               const tilts = [-1.2, -0.3, 0.7, 1.3];
@@ -210,6 +215,7 @@ export default function MoneyPage() {
               );
             })}
           </LogoArcRail>
+          )}
         </div>
       ) : state.moneySubTab === 'events' ? (
         <div className="space-y-3.5">
@@ -229,6 +235,11 @@ export default function MoneyPage() {
               + Pot
             </button>
           </div>
+          {state.eventGoals.length === 0 ? (
+            <PinnedCard small pin="top" stickColor="yellow" className="t-surface p-5 text-center text-xs font-bold t-muted">
+              No event or savings pots yet. Tap + Pot to start one.
+            </PinnedCard>
+          ) : (
           <LogoArcRail>
             {state.eventGoals.map((ev, idx) => {
               const total = ev.entries.reduce((s, e) => s + Number(e.amount), 0);
@@ -290,6 +301,7 @@ export default function MoneyPage() {
               );
             })}
           </LogoArcRail>
+          )}
         </div>
       ) : (
         <div className="space-y-3.5">
@@ -323,6 +335,11 @@ export default function MoneyPage() {
             </div>
           </PinnedCard>
 
+          {state.trips.length === 0 ? (
+            <PinnedCard small pin="top" stickColor="yellow" className="t-surface p-5 text-center text-xs font-bold t-muted">
+              No trips yet. Tap + Trip to budget your first adventure.
+            </PinnedCard>
+          ) : (
           <LogoArcRail>
             {state.trips.map((tr, idx) => {
               const sp = tr.expenses.reduce((s, e) => s + Number(e.amount), 0);
@@ -373,6 +390,7 @@ export default function MoneyPage() {
               );
             })}
           </LogoArcRail>
+          )}
         </div>
       )}
     </div>

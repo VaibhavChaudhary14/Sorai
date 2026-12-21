@@ -3,11 +3,11 @@ import PinnedCard, { LinkStick, LogoArcRail, LogoSticksCluster } from '../compon
 import { ProgressRing, SquiggleMark } from '../components/common/ScrapbookDoodles';
 import DailyAINote from '../components/pet/DailyAINote';
 import { useApp } from '../context/AppContext';
-import { NEWS_CATEGORIES, NEWS_LIBRARY } from '../data/news';
+import { NEWS_CATEGORIES } from '../data/news';
 import { countWords, fmtMoney } from '../services/helpers';
 
 export default function TodayPage() {
-  const { state, switchTab, toggleReadBrief, toggleHabit } = useApp();
+  const { state, newsBriefs, switchTab, toggleReadBrief, toggleHabit } = useApp();
 
   const hr = new Date().getHours();
   const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
@@ -24,8 +24,8 @@ export default function TodayPage() {
     .reduce((s, t) => s + Number(t.amount), 0);
 
   const featured =
-    NEWS_LIBRARY.find((n) => state.myFields.includes(n.category) && !state.readBriefsToday.ids.includes(n.id)) ||
-    NEWS_LIBRARY[0];
+    newsBriefs.find((n) => state.myFields.includes(n.category) && !state.readBriefsToday.ids.includes(n.id)) ||
+    newsBriefs[0];
   const featCat = NEWS_CATEGORIES.find((c) => c.id === featured.category) || { acc: 't-a4', icon: '✨' };
   const featBody = state.newsLength === '30' ? featured.short30 : featured.short60;
 
@@ -165,6 +165,11 @@ export default function TodayPage() {
             Open Do →
           </button>
         </div>
+        {state.habits.length === 0 ? (
+          <PinnedCard small pin="top" stickColor="yellow" className="t-surface p-4 text-center text-xs font-bold t-muted">
+            No habits yet. Open Do to add your first habit.
+          </PinnedCard>
+        ) : (
         <LogoArcRail>
           {state.habits.slice(0, 2).map((h, i) => (
             <PinnedCard
@@ -198,6 +203,7 @@ export default function TodayPage() {
             </PinnedCard>
           ))}
         </LogoArcRail>
+        )}
       </section>
     </div>
   );

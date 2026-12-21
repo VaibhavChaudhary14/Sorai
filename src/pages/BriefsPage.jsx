@@ -1,13 +1,16 @@
 import PinnedCard, { LogoArcRail, LogoSticksCluster } from '../components/common/PinnedCard';
 import { SquiggleMark } from '../components/common/ScrapbookDoodles';
 import { useApp } from '../context/AppContext';
-import { NEWS_CATEGORIES, NEWS_LIBRARY } from '../data/news';
+import { NEWS_CATEGORIES } from '../data/news';
 import { countWords } from '../services/helpers';
 
 export default function BriefsPage() {
   const {
     state,
     updateState,
+    newsBriefs,
+    isLoadingNews,
+    refreshNewsBriefs,
     shuffledNewsOrder,
     shuffleBriefs,
     openModal,
@@ -15,7 +18,7 @@ export default function BriefsPage() {
     toggleReadBrief,
   } = useApp();
 
-  const ordered = shuffledNewsOrder.map((id) => NEWS_LIBRARY.find((n) => n.id === id)).filter(Boolean);
+  const ordered = shuffledNewsOrder.map((id) => newsBriefs.find((n) => n.id === id)).filter(Boolean);
   const filtered = ordered.filter((item) => {
     if (state.newsCategory === 'Saved' && !state.savedBriefs.includes(item.id)) return false;
     if (state.newsCategory === 'My Fields' && !state.myFields.includes(item.category)) return false;
@@ -41,9 +44,18 @@ export default function BriefsPage() {
           </div>
           <p className="text-[11px] font-bold t-muted mt-1">{state.readBriefsToday.ids.length} read today • zero fluff</p>
         </div>
-        <button type="button" onClick={shuffleBriefs} className="px-3 py-1.5 rounded-full t-a2 neo-btn-sm text-xs font-display font-bold">
-          🔀 Shuffle
-        </button>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => refreshNewsBriefs(state.myFields)}
+            className="px-3 py-1.5 rounded-full t-a3 neo-btn-sm text-xs font-display font-bold"
+          >
+            {isLoadingNews ? 'Loading...' : '✨ Fresh'}
+          </button>
+          <button type="button" onClick={shuffleBriefs} className="px-3 py-1.5 rounded-full t-a2 neo-btn-sm text-xs font-display font-bold">
+            🔀 Shuffle
+          </button>
+        </div>
       </div>
 
       {/* Full-width Pill Search Bar (Neo-Brutalist Learning ref!) */}
