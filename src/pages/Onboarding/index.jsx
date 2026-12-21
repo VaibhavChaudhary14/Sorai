@@ -29,7 +29,7 @@ export default function Onboarding() {
     4: 'Awesome! What should we put on your dashboard & news feed? 📰',
     5: "Let's set your budget, starter habits, and plant your very first big dream! 🌱",
     6: 'Tap any theme below—watch our whole world transform live! 🎨',
-    7: 'Ta-da! Your personalized DoodleDaily Passport is ready! 🎉',
+    7: 'Ta-da! Your personalized Sorai Passport is ready! 🎉',
   };
 
   return (
@@ -49,7 +49,7 @@ export default function Onboarding() {
             ) : (
               <span className="text-lg">🌼</span>
             )}
-            <span className="font-serif font-bold text-base">DoodleDaily</span>
+            <span className="font-serif font-bold text-base">Sorai</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="px-2 py-0.5 rounded-full t-a2 border-2 t-border text-[10px] font-display font-bold">

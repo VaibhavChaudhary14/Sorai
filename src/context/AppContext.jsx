@@ -208,7 +208,7 @@ export function AppProvider({ children }) {
   );
 
   const quickDemoLogin = useCallback(() => {
-    const demoEmail = 'demo@doodledaily.app';
+    const demoEmail = 'demo@sorai.app';
     let demoAcc = accounts[demoEmail];
     if (!demoAcc) {
       demoAcc = createDefaultAccountData({ name: 'Alex', email: demoEmail, pin: '1234', onboarded: true });
@@ -234,7 +234,7 @@ export function AppProvider({ children }) {
 
   const finishOnboarding = useCallback(
     (event) => {
-      const email = obDraft.email || `user_${Date.now()}@doodle.app`;
+      const email = obDraft.email || `user_${Date.now()}@sorai.app`;
       const habitAccs = ['t-a3', 't-a4', 't-a2', 't-a5', 't-a1'];
       const habitList = [...obDraft.starterHabits];
       if (obDraft.customHabit.trim()) habitList.push(obDraft.customHabit.trim());

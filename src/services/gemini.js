@@ -9,7 +9,7 @@ export async function generatePetDailyNoteText(state) {
   const pObj = PET_PERSONALITIES.find((p) => p.id === state.pet.personality) || PET_PERSONALITIES[0];
   const activeVision = state.visions.find((v) => v.status !== 'Manifested ✨')?.title || 'your big dreams';
 
-  const systemPrompt = `You are ${petName}, a whimsical virtual pet companion with a "${pObj.label}" personality (${pObj.desc}) inside DoodleDaily. Write a warm, personalized morning note to ${userName} (2-3 sentences, max 55 words, 2 emojis) reflecting on how yesterday went and encouraging them for today.`;
+  const systemPrompt = `You are ${petName}, a whimsical virtual pet companion with a "${pObj.label}" personality (${pObj.desc}) inside Sorai. Write a warm, personalized morning note to ${userName} (2-3 sentences, max 55 words, 2 emojis) reflecting on how yesterday went and encouraging them for today.`;
   const userPrompt = `User role: ${state.profile.role}, focus: ${state.profile.focus}, rhythm: ${state.profile.rhythm}. Yesterday's mood: ${ck.mood} (${ck.moodEmoji}), energy: ${ck.energy}/5, win: "${ck.win || 'showed up'}", note: "${ck.note || 'none'}". Today: ${doneHabits}/${state.habits.length} habits done, ${doneTodos}/${state.todos.length} tasks done, active vision: "${activeVision}".`;
 
   let generatedText = '';

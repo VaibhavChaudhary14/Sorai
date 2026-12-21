@@ -29,7 +29,7 @@ export default function Auth() {
         <div className="flex justify-center mb-2">
           <PetAvatar species="pip" accessory="crown" sizeClass="w-20 h-20" />
         </div>
-        <h1 className="font-serif font-bold text-3xl leading-tight">Welcome to DoodleDaily!</h1>
+        <h1 className="font-serif font-bold text-3xl leading-tight">Welcome to Sorai!</h1>
         <p className="text-xs font-bold opacity-85 mt-1">
           Short news, habits, money, trips, vision boards &amp; your own AI pocket pet.
         </p>

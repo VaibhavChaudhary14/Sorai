@@ -1,4 +1,4 @@
-package com.tucklet.app;
+package com.sorai.app;
 
 import com.getcapacitor.BridgeActivity;
 
