@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import DesktopDoodles from './components/common/DesktopDoodles';
 import TopBar from './components/common/TopBar';
 import BottomNav from './components/common/BottomNav';
@@ -81,10 +84,13 @@ function AppShell() {
 }
 
 export default function App() {
+  const isWeb = !Capacitor.isNativePlatform();
   return (
     <ThemeProvider>
       <AppProvider>
         <AppShell />
+        {isWeb && <Analytics />}
+        {isWeb && <SpeedInsights />}
       </AppProvider>
     </ThemeProvider>
   );
