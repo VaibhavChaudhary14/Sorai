@@ -1,9 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Modal from '../components/common/Modal';
 import PinnedCard, { LogoSticksCluster } from '../components/common/PinnedCard';
 import { ProgressRing } from '../components/common/ScrapbookDoodles';
 import { useApp } from '../context/AppContext';
 import { TODAY_STR, TODAY_WEEK_IDX, WEEK_DAYS } from '../data/constants';
 import { spawnConfetti } from '../services/helpers';
+import { buildWellbeingInsight, formatDurationMs } from '../services/usageReconstructor';
+import {
+  getAndroidUsageSummary,
+  hasUsagePermission,
+  isNativeUsageSupported,
+  openUsageAccessSettings,
+} from '../services/usageStats';
 
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -127,6 +135,41 @@ export default function MindPage() {
   const subTab = state.mindSubTab || 'wellbeing';
   const st = state.screenTime || { date: TODAY_STR, seconds: 0, goalMinutes: 30, breaksTaken: 0, weekMinutes: [0, 0, 0, 0, 0, 0, 0] };
   const gs = state.gameStats || { bestScore: 0, gamesPlayed: 0, twoPlayerWins: { p1: 0, p2: 0 } };
+
+  // Native Android UsageStats state (stays strictly local on device)
+  const isAndroidNative = isNativeUsageSupported();
+  const [usagePerm, setUsagePerm] = useState(false);
+  const [usageLoading, setUsageLoading] = useState(false);
+  const [todayUsage, setTodayUsage] = useState(null);
+  const [yesterdayMs, setYesterdayMs] = useState(0);
+  const [appSort, setAppSort] = useState('most'); // 'most' | 'least' | 'launches'
+  const [selectedHour, setSelectedHour] = useState(null);
+  const [selectedApp, setSelectedApp] = useState(null);
+
+  const loadAndroidUsage = useCallback(async () => {
+    if (!isAndroidNative) return;
+    setUsageLoading(true);
+    try {
+      const granted = await hasUsagePermission();
+      setUsagePerm(granted);
+      if (granted) {
+        const [todayRes, yestRes] = await Promise.all([
+          getAndroidUsageSummary(0),
+          getAndroidUsageSummary(1),
+        ]);
+        if (todayRes.granted) setTodayUsage(todayRes.summary);
+        if (yestRes.granted && yestRes.summary) setYesterdayMs(yestRes.summary.totalScreenTimeMs || 0);
+      }
+    } finally {
+      setUsageLoading(false);
+    }
+  }, [isAndroidNative]);
+
+  useEffect(() => {
+    if (subTab === 'wellbeing' && isAndroidNative) {
+      loadAndroidUsage();
+    }
+  }, [subTab, isAndroidNative, loadAndroidUsage]);
 
   // Mindful break timer
   const [breakLeft, setBreakLeft] = useState(0);
@@ -255,6 +298,159 @@ export default function MindPage() {
 
       {subTab === 'wellbeing' ? (
         <div className="space-y-3.5">
+          {isAndroidNative && !usagePerm ? (
+            <PinnedCard pin="top" stickColor="coral" className="t-surface p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif font-bold text-xl leading-none">Phone Usage Access</h2>
+                <span className="px-2 py-0.5 rounded-full t-a3 border-[1.5px] t-border text-[9px] font-display font-bold uppercase">
+                  On-Device Only
+                </span>
+              </div>
+              <p className="text-xs font-medium t-muted leading-relaxed">
+                Grant Android Usage Access to see real app screen time, launches, and hourly patterns. Sorai never reads passwords, messages, or screenshots, and keeps phone usage data strictly on your device.
+              </p>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => openUsageAccessSettings()}
+                  className="py-2 rounded-full t-a2 neo-btn-sm font-display font-bold text-xs"
+                >
+                  Open Settings →
+                </button>
+                <button
+                  type="button"
+                  onClick={loadAndroidUsage}
+                  className="py-2 rounded-full t-surface-2 neo-btn-sm font-display font-bold text-xs"
+                >
+                  {usageLoading ? 'Checking...' : 'I Granted It ✓'}
+                </button>
+              </div>
+            </PinnedCard>
+          ) : isAndroidNative && todayUsage ? (
+            <>
+              <PinnedCard pin="top" stickColor="coral" rimColor="yellow" tilt={-0.4} className="t-surface p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-display font-bold uppercase t-muted">Today&apos;s Phone Screen Time</span>
+                    <div className="font-serif font-bold text-3xl leading-none mt-1">
+                      {formatDurationMs(todayUsage.totalScreenTimeMs)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={loadAndroidUsage}
+                    className="px-3 py-1.5 rounded-full t-surface-2 neo-btn-sm text-[10px] font-display font-bold"
+                  >
+                    {usageLoading ? '...' : '↻ Refresh'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                    <div className="font-display font-bold text-sm">{todayUsage.totalLaunches}</div>
+                    <div className="text-[9px] font-bold t-muted uppercase">Launches</div>
+                  </div>
+                  <div className="p-2 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                    <div className="font-display font-bold text-sm">{todayUsage.pickups}</div>
+                    <div className="text-[9px] font-bold t-muted uppercase">Pickups</div>
+                  </div>
+                  <div className="p-2 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                    <div className="font-display font-bold text-xs truncate">{todayUsage.mostUsedApp?.appName || '—'}</div>
+                    <div className="text-[9px] font-bold t-muted uppercase">Top App</div>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-2xl t-a2 border-[1.5px] t-border text-[11px] font-bold leading-snug">
+                  💡 {buildWellbeingInsight(todayUsage, yesterdayMs)}
+                </div>
+              </PinnedCard>
+
+              <PinnedCard small pin="none" className="t-surface p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-display font-bold uppercase t-muted">Hourly Timeline (Tap Bar)</span>
+                  {selectedHour !== null && (
+                    <span className="text-[10px] font-display font-bold">
+                      {String(selectedHour).padStart(2, '0')}:00 — {formatDurationMs(todayUsage.hourly[selectedHour]?.totalMs || 0)}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-12 gap-1 items-end h-16 pt-1">
+                  {todayUsage.hourly.filter((_, i) => i % 2 === 0).map((slot) => {
+                    const pairMs = slot.totalMs + (todayUsage.hourly[slot.hour + 1]?.totalMs || 0);
+                    const pct = Math.min(100, Math.max(8, Math.round((pairMs / (60 * 60 * 1000)) * 100)));
+                    return (
+                      <button
+                        key={slot.hour}
+                        type="button"
+                        onClick={() => setSelectedHour(slot.hour)}
+                        className="flex flex-col items-center gap-0.5 h-full justify-end"
+                        title={`${slot.hour}:00`}
+                      >
+                        <div
+                          className={`w-full rounded-t border t-border ${selectedHour === slot.hour ? 't-a1' : 't-a4'}`}
+                          style={{ height: `${pct}%` }}
+                        />
+                        <span className="text-[8px] t-muted font-bold">{slot.hour}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedHour !== null && todayUsage.hourly[selectedHour]?.topApps?.length > 0 && (
+                  <div className="text-[10px] font-bold t-muted pt-1 border-t border-dashed t-border">
+                    Top in {String(selectedHour).padStart(2, '0')}:00:{' '}
+                    {todayUsage.hourly[selectedHour].topApps.map((a) => `${a.appName} (${formatDurationMs(a.durationMs)})`).join(' • ')}
+                  </div>
+                )}
+              </PinnedCard>
+
+              <PinnedCard small pin="left" stickColor="yellow" className="t-surface p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-display font-bold uppercase t-muted">App Breakdown</span>
+                  <select
+                    value={appSort}
+                    onChange={(e) => setAppSort(e.target.value)}
+                    className="px-2 py-1 rounded-full neo-input text-[10px] font-display font-bold"
+                  >
+                    <option value="most">Most Used</option>
+                    <option value="least">Least Used</option>
+                    <option value="launches">Most Opened</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  {[...todayUsage.apps]
+                    .sort((a, b) =>
+                      appSort === 'least'
+                        ? a.totalMs - b.totalMs
+                        : appSort === 'launches'
+                          ? b.launchCount - a.launchCount
+                          : b.totalMs - a.totalMs
+                    )
+                    .slice(0, 12)
+                    .map((app) => (
+                      <button
+                        key={app.packageName}
+                        type="button"
+                        onClick={() => setSelectedApp(app)}
+                        className="w-full p-2.5 rounded-2xl t-surface-2 border-[1.5px] t-border flex items-center justify-between gap-2 text-left"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold truncate">{app.appName}</div>
+                          <div className="text-[10px] t-muted font-medium">
+                            {app.launchCount} sessions • avg {formatDurationMs(app.avgSessionMs)}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-display font-bold text-xs">{formatDurationMs(app.totalMs)}</div>
+                          <div className="text-[9.5px] t-muted font-bold">{app.percentage}%</div>
+                        </div>
+                      </button>
+                    ))}
+                </div>
+              </PinnedCard>
+            </>
+          ) : null}
+
           <PinnedCard pin="top" stickColor="coral" rimColor="yellow" tilt={-0.5} className="t-surface p-4 space-y-3">
             <div className="flex items-center gap-3.5">
               <ProgressRing
@@ -499,6 +695,34 @@ export default function MindPage() {
             </PinnedCard>
           )}
         </div>
+      )}
+
+      {selectedApp && (
+        <Modal title={selectedApp.appName} onClose={() => setSelectedApp(null)}>
+          <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="p-2.5 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                <div className="font-serif font-bold text-xl">{formatDurationMs(selectedApp.totalMs)}</div>
+                <div className="text-[10px] t-muted font-bold uppercase">Today&apos;s Usage</div>
+              </div>
+              <div className="p-2.5 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                <div className="font-serif font-bold text-xl">{selectedApp.launchCount}</div>
+                <div className="text-[10px] t-muted font-bold uppercase">Sessions</div>
+              </div>
+              <div className="p-2.5 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                <div className="font-display font-bold text-sm">{formatDurationMs(selectedApp.avgSessionMs)}</div>
+                <div className="text-[10px] t-muted font-bold uppercase">Avg Session</div>
+              </div>
+              <div className="p-2.5 rounded-2xl t-surface-2 border-[1.5px] t-border">
+                <div className="font-display font-bold text-sm">{formatDurationMs(selectedApp.longestSessionMs)}</div>
+                <div className="text-[10px] t-muted font-bold uppercase">Longest Session</div>
+              </div>
+            </div>
+            <div className="text-[11px] font-bold t-muted">
+              Package: <span className="t-ink">{selectedApp.packageName}</span> • Share of day: {selectedApp.percentage}%
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );
