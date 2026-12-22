@@ -180,9 +180,9 @@ export function reconstructUsage({
     distributeToHourlyBuckets(rec.hourlyMs, s.startTime, s.endTime, effectiveStart, endTime);
   }
 
-  // Reconcile with aggregated UsageStats only when an app had 0 reconstructed event duration,
-  // its lastTimeUsed falls inside [effectiveStart, endTime], and overlapping daily buckets are clamped.
-  if (effectiveStart < endTime) {
+  // Fall back to aggregated UsageStats ONLY when raw UsageEvents are unavailable (sorted.length === 0),
+  // preventing foreground-service / overlapping UsageStats buckets (e.g. AlarmService) from inflating screen time.
+  if (effectiveStart < endTime && sorted.length === 0) {
     for (const st of stats) {
       if (!st?.packageName || ignored.has(st.packageName)) continue;
       const fgMs = Number(st.totalTimeInForeground || 0);

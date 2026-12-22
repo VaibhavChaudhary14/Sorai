@@ -232,4 +232,25 @@ describe('usageReconstructor', () => {
     expect(res.apps.length).toBe(1);
     expect(res.apps[0].packageName).toBe('com.app.a');
   });
+
+  it('does not inject foreground-service UsageStats ghosts (e.g. Clock AlarmService) when UsageEvents are present', () => {
+    const events = [
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base },
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: base + 10 * MIN },
+      { packageName: 'com.android.deskclock', eventType: 19, timeStamp: base + 12 * MIN },
+      { packageName: 'com.android.deskclock', eventType: 20, timeStamp: base + 12 * MIN + 100 },
+    ];
+    const stats = [
+      {
+        packageName: 'com.android.deskclock',
+        totalTimeInForeground: 7 * 60 * MIN,
+        firstTimeStamp: base - 12 * 60 * MIN,
+        lastTimeStamp: base + 30 * MIN,
+        lastTimeUsed: base + 30 * MIN,
+      },
+    ];
+    const res = reconstructUsage({ events, stats, startTime: base, endTime: end });
+    expect(res.totalScreenTimeMs).toBe(10 * MIN);
+    expect(res.apps.find((a) => a.packageName === 'com.android.deskclock')).toBeUndefined();
+  });
 });
