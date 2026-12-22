@@ -251,27 +251,6 @@ export function AppProvider({ children }) {
     return () => clearTimeout(cloudSyncTimerRef.current);
   }, [state]);
 
-  // Active Screen Time tracker (increments every 15s while app tab is visible)
-  useEffect(() => {
-    if (!state?.onboarded) return;
-    const timer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-      commitState((prev) => {
-        if (!prev) return prev;
-        const st = prev.screenTime || { date: TODAY_STR, seconds: 0, goalMinutes: 30, breaksTaken: 0, weekMinutes: [0, 0, 0, 0, 0, 0, 0] };
-        const baseSecs = st.date === TODAY_STR ? st.seconds || 0 : 0;
-        const nextSecs = baseSecs + 15;
-        const weekMinutes = [...(st.weekMinutes || [0, 0, 0, 0, 0, 0, 0])];
-        weekMinutes[TODAY_WEEK_IDX] = Math.floor(nextSecs / 60);
-        return {
-          ...prev,
-          screenTime: { ...st, date: TODAY_STR, seconds: nextSecs, weekMinutes },
-        };
-      });
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [state?.onboarded, commitState]);
-
   // Schedule Capacitor local notification when morningTime or pet name changes
   useEffect(() => {
     if (!state?.onboarded) return;
@@ -342,6 +321,27 @@ export function AppProvider({ children }) {
     },
     [commitState]
   );
+
+  // Active Screen Time tracker (increments every 15s while app tab is visible)
+  useEffect(() => {
+    if (!state?.onboarded) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      commitState((prev) => {
+        if (!prev) return prev;
+        const st = prev.screenTime || { date: TODAY_STR, seconds: 0, goalMinutes: 30, breaksTaken: 0, weekMinutes: [0, 0, 0, 0, 0, 0, 0] };
+        const baseSecs = st.date === TODAY_STR ? st.seconds || 0 : 0;
+        const nextSecs = baseSecs + 15;
+        const weekMinutes = [...(st.weekMinutes || [0, 0, 0, 0, 0, 0, 0])];
+        weekMinutes[TODAY_WEEK_IDX] = Math.floor(nextSecs / 60);
+        return {
+          ...prev,
+          screenTime: { ...st, date: TODAY_STR, seconds: nextSecs, weekMinutes },
+        };
+      });
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [state?.onboarded, commitState]);
 
   const triggerPetReaction = useCallback((type = 'idle') => {
     setState((current) => {

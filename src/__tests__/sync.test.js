@@ -30,6 +30,8 @@ describe('sync service', () => {
     expect(next.yesterdaySnapshot.habitsMissed).toEqual(['Walk']);
     expect(next.yesterdaySnapshot.todosPending).toEqual(['Open task']);
     expect(next.yesterdaySnapshot.spentAmount).toBe(250);
+    expect(next.screenTime.date).toBe(TODAY_STR);
+    expect(next.screenTime.seconds).toBe(0);
   });
 
   it('computes pot status and syncs linked vision cards', () => {
