@@ -46,7 +46,7 @@ function AppShell() {
 
       <div
         id="app-shell"
-        className="app-shell relative z-10 w-full sm:max-w-[430px] h-screen sm:h-[860px] sm:max-h-[94vh] t-bg sm:rounded-[34px] sm:border-[3px] t-border flex flex-col overflow-hidden"
+        className="app-shell relative z-10 w-full sm:max-w-[430px] h-[100dvh] sm:h-[860px] sm:max-h-[94vh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] t-bg sm:rounded-[34px] sm:border-[3px] t-border flex flex-col overflow-hidden"
       >
         <div id="app-root" className="flex-1 flex flex-col overflow-hidden relative">
           {!state || !state.onboarded ? (

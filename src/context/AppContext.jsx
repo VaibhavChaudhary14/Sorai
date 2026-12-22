@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { CURRENCIES, TODAY_STR, TODAY_WEEK_IDX } from '../data/constants';
 import {
   ACCOUNTS_KEY,
@@ -613,6 +614,10 @@ export function AppProvider({ children }) {
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       showToast('Google sign-in requires Supabase configuration.');
+      return;
+    }
+    if (Capacitor.isNativePlatform()) {
+      showToast('Use Email Sign-In / Sign-Up in the Android app (Google OAuth requires external browser).');
       return;
     }
     const { error } = await supabase.auth.signInWithOAuth({
