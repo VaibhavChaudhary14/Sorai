@@ -146,18 +146,18 @@ export default function PetHouseDrawer() {
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="w-full py-2 rounded-full t-surface-2 border-2 t-border text-[11px] font-display font-bold t-muted"
+            className="w-full py-2 rounded-full t-surface-2 border-[1.5px] border-red-500 text-[11px] font-display font-bold text-red-500"
           >
             🗑️ Delete Account &amp; All Data
           </button>
         ) : (
-          <div className="p-2.5 rounded-2xl t-a1 border-2 t-border space-y-2">
-            <div className="text-[11px] font-display font-bold">Permanently delete your account and cloud data?</div>
+          <div className="p-2.5 rounded-2xl t-surface-2 border-[1.5px] border-red-500 space-y-2">
+            <div className="text-[11px] font-display font-bold t-ink">Permanently delete your account and cloud data?</div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirmDelete(false)} className="py-1.5 rounded-full t-surface neo-btn-sm text-[11px] font-display font-bold">
                 Cancel
               </button>
-              <button type="button" onClick={deleteUserAccount} className="py-1.5 rounded-full t-surface neo-btn-sm text-[11px] font-display font-bold">
+              <button type="button" onClick={deleteUserAccount} className="py-1.5 rounded-full bg-red-600 text-white border-[1.5px] t-border text-[11px] font-display font-bold">
                 Yes, Delete
               </button>
             </div>

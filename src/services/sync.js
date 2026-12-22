@@ -36,6 +36,14 @@ export function normalizeDailyState(state) {
       completedToday: false,
       weekHistory: h.weekHistory ? [...h.weekHistory] : [false, false, false, false, false, false, false],
     })),
+    screenTime: state.screenTime
+      ? {
+          ...state.screenTime,
+          date: TODAY_STR,
+          seconds: state.screenTime.date === TODAY_STR ? state.screenTime.seconds : 0,
+          breaksTaken: state.screenTime.date === TODAY_STR ? state.screenTime.breaksTaken : 0,
+        }
+      : { date: TODAY_STR, seconds: 0, goalMinutes: 30, breaksTaken: 0, weekMinutes: [0, 0, 0, 0, 0, 0, 0] },
     lastSyncedAt: new Date().toISOString(),
   };
 }

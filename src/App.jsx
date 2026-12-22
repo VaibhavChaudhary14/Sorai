@@ -20,6 +20,7 @@ import TodayPage from './pages/TodayPage';
 import DoPage from './pages/DoPage';
 import MoneyPage from './pages/MoneyPage';
 import PlanPage from './pages/PlanPage';
+import MindPage from './pages/MindPage';
 import { ThemeProvider } from './context/ThemeContext';
 import { AppProvider, useApp } from './context/AppContext';
 
@@ -46,7 +47,7 @@ function AppShell() {
 
       <div
         id="app-shell"
-        className="app-shell relative z-10 w-full sm:max-w-[430px] h-[100dvh] sm:h-[860px] sm:max-h-[94vh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] t-bg sm:rounded-[34px] sm:border-[3px] t-border flex flex-col overflow-hidden"
+        className="app-shell relative z-10 w-full sm:max-w-[430px] h-[100dvh] sm:h-[860px] sm:max-h-[94vh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] t-bg sm:rounded-[34px] sm:border-[1.5px] t-border flex flex-col overflow-hidden"
       >
         <div id="app-root" className="flex-1 flex flex-col overflow-hidden relative">
           {!state || !state.onboarded ? (
@@ -62,6 +63,8 @@ function AppShell() {
                   <DoPage />
                 ) : state.activeTab === 'money' ? (
                   <MoneyPage />
+                ) : state.activeTab === 'mind' ? (
+                  <MindPage />
                 ) : (
                   <PlanPage />
                 )}

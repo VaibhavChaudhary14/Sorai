@@ -66,57 +66,57 @@
 }
 
 [data-theme="midnight"] {
-  --bg: #111118;
-  --backdrop: #09090E;
-  --surface: #1D1D29;
-  --surface-2: #262636;
-  --ink: #FAF5EC;
-  --muted: #ABA7B8;
-  --border: #FAF5EC;
-  --shadow: #FF6B5B;
-  --accent-1: #FF6B5B;
+  --bg: #13141D;
+  --backdrop: #0B0C12;
+  --surface: #1E202E;
+  --surface-2: #282B3D;
+  --ink: #F5F2EB;
+  --muted: #A9A6BA;
+  --border: #4A4D66;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --accent-1: #FF7A6B;
   --accent-2: #FFD84D;
   --accent-3: #5CE1B8;
   --accent-4: #7CC6FE;
   --accent-5: #C9A7FF;
-  --accent-ink: #111118;
-  --dot-color: rgba(250, 245, 236, 0.08);
+  --accent-ink: #13141D;
+  --dot-color: rgba(245, 242, 235, 0.06);
 }
 
 [data-theme="arcade"] {
-  --bg: #0B101B;
-  --backdrop: #060910;
-  --surface: #151D2E;
-  --surface-2: #1E2940;
+  --bg: #0D1321;
+  --backdrop: #070B14;
+  --surface: #161F33;
+  --surface-2: #202C46;
   --ink: #F4F7FF;
   --muted: #98A8C8;
-  --border: #5CE1E6;
-  --shadow: #4FFFB0;
+  --border: #3B6E8C;
+  --shadow: rgba(0, 0, 0, 0.6);
   --accent-1: #FF5E8E;
   --accent-2: #FFE652;
   --accent-3: #4FFFB0;
   --accent-4: #5CE1E6;
   --accent-5: #B983FF;
-  --accent-ink: #0B101B;
-  --dot-color: rgba(92, 225, 230, 0.1);
+  --accent-ink: #0D1321;
+  --dot-color: rgba(92, 225, 230, 0.08);
 }
 
 [data-theme="espresso"] {
-  --bg: #191311;
-  --backdrop: #100C0A;
-  --surface: #261D19;
-  --surface-2: #332722;
+  --bg: #1B1512;
+  --backdrop: #120D0B;
+  --surface: #281F1B;
+  --surface-2: #362A24;
   --ink: #FAF0E6;
-  --muted: #BDAEA3;
-  --border: #FAF0E6;
-  --shadow: #F27A54;
+  --muted: #C2B2A7;
+  --border: #5E4B41;
+  --shadow: rgba(0, 0, 0, 0.55);
   --accent-1: #F27A54; /* Terracotta */
   --accent-2: #F7C948; /* Honey */
   --accent-3: #82C99A; /* Sage */
   --accent-4: #89B8E6; /* Dusk Blue */
   --accent-5: #D4A5E6; /* Plum Cream */
-  --accent-ink: #191311;
-  --dot-color: rgba(250, 240, 230, 0.08);
+  --accent-ink: #1B1512;
+  --dot-color: rgba(250, 240, 230, 0.06);
 }
 
 /* =====================================================================
@@ -132,12 +132,17 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.t-bg { background-color: var(--bg); }
-.t-surface { background-color: var(--surface); }
-.t-surface-2 { background-color: var(--surface-2); }
+.t-bg { background-color: var(--bg); color: var(--ink); }
+.t-surface { background-color: var(--surface); color: var(--ink); }
+.t-surface-2 { background-color: var(--surface-2); color: var(--ink); }
 .t-ink { color: var(--ink); }
 .t-muted { color: var(--muted); }
 .t-border { border-color: var(--border); }
+
+select, select option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
 
 .t-a1 { background-color: var(--accent-1); color: var(--accent-ink); }
 .t-a2 { background-color: var(--accent-2); color: var(--accent-ink); }
@@ -153,15 +158,15 @@ body {
 }
 
 .neo-card {
-  border: 2px solid var(--border);
-  box-shadow: 0px 4px 0px var(--logo-yellow), 3px 5px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 0px 2px 0px var(--logo-yellow), 2px 3px 0px var(--shadow);
   border-radius: 22px 24px 20px 23px / 23px 20px 24px 22px;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.2s ease;
 }
 
 .neo-card-sm {
-  border: 2px solid var(--border);
-  box-shadow: 0px 3px 0px var(--logo-coral-light), 2.5px 4px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 0px 2px 0px var(--logo-coral-light), 1.5px 2.5px 0px var(--shadow);
   border-radius: 18px 20px 17px 19px / 19px 17px 20px 18px;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.2s ease;
 }
@@ -169,26 +174,26 @@ body {
 /* Hand-sketched misregistered print card (clean layered logo accent backing) */
 .neo-sketch {
   position: relative;
-  border: 2px solid var(--border);
-  box-shadow: 0px 5px 0px var(--logo-coral), 3.5px 6px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 0px 2.5px 0px var(--logo-coral), 2px 3.5px 0px var(--shadow);
   border-radius: 24px 22px 26px 21px / 22px 25px 21px 24px;
 }
 .neo-sketch-mint {
   position: relative;
-  border: 2px solid var(--border);
-  box-shadow: 0px 5px 0px var(--logo-yellow), 3.5px 6px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 0px 2.5px 0px var(--logo-yellow), 2px 3.5px 0px var(--shadow);
   border-radius: 24px 22px 26px 21px / 22px 25px 21px 24px;
 }
 .neo-sketch-sky {
   position: relative;
-  border: 2px solid var(--border);
-  box-shadow: 0px 5px 0px var(--logo-coral-light), 3.5px 6px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 0px 2.5px 0px var(--logo-coral-light), 2px 3.5px 0px var(--shadow);
   border-radius: 22px 25px 21px 24px / 24px 22px 25px 21px;
 }
 .neo-sketch-lav {
   position: relative;
-  border: 2px solid var(--border);
-  box-shadow: 0px 5px 0px var(--logo-cream), 3.5px 6px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 0px 2.5px 0px var(--logo-cream), 2px 3.5px 0px var(--shadow);
   border-radius: 23px 25px 21px 24px / 22px 24px 22px 25px;
 }
 
@@ -197,9 +202,9 @@ body {
  * ===================================================================== */
 .pin-card {
   position: relative;
-  border: 2px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 20px 23px 19px 22px / 22px 19px 23px 20px;
-  box-shadow: 0px 3.5px 0px var(--rim-color, var(--logo-yellow)), 2.5px 5px 0px var(--shadow);
+  box-shadow: 0px 2px 0px var(--rim-color, var(--logo-yellow)), 1.5px 3px 0px var(--shadow);
   transform: rotate(var(--card-tilt, 0deg));
   transform-origin: 12px 50%;
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
@@ -208,7 +213,7 @@ body {
 
 .pin-card-sm {
   border-radius: 17px 19px 16px 18px / 18px 16px 19px 17px;
-  box-shadow: 0px 2.5px 0px var(--rim-color, var(--logo-coral-light)), 2px 3.5px 0px var(--shadow);
+  box-shadow: 0px 1.5px 0px var(--rim-color, var(--logo-coral-light)), 1.5px 2px 0px var(--shadow);
 }
 
 .pin-card-interactive {
@@ -220,8 +225,8 @@ body {
   position: absolute;
   top: 18%;
   bottom: 18%;
-  width: 12px;
-  border: 2px solid var(--border);
+  width: 11px;
+  border: 1.5px solid var(--border);
   z-index: 0;
   pointer-events: none;
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -379,39 +384,39 @@ body {
 }
 
 .neo-btn {
-  border: 2.5px solid var(--border);
-  box-shadow: 3px 3px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 2px 2px 0px var(--shadow);
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
   cursor: pointer;
   user-select: none;
 }
 .neo-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0px var(--shadow);
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0px var(--shadow);
 }
 
 .neo-btn-sm {
-  border: 2px solid var(--border);
-  box-shadow: 2px 2px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 1.5px 1.5px 0px var(--shadow);
   transition: transform 0.1s ease, box-shadow 0.1s ease;
   cursor: pointer;
   user-select: none;
 }
 .neo-btn-sm:active {
-  transform: translate(1.5px, 1.5px);
+  transform: translate(1px, 1px);
   box-shadow: 0.5px 0.5px 0px var(--shadow);
 }
 
 .neo-input {
   background-color: var(--surface);
   color: var(--ink);
-  border: 2px solid var(--border);
-  box-shadow: 2px 2px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 1.5px 1.5px 0px var(--shadow);
   transition: box-shadow 0.15s ease;
 }
 .neo-input:focus {
   outline: none;
-  box-shadow: 3px 3px 0px var(--accent-1);
+  box-shadow: 2px 2px 0px var(--accent-1);
 }
 .neo-input::placeholder {
   color: var(--muted);
@@ -421,14 +426,14 @@ body {
 .pill-search {
   background-color: var(--surface);
   color: var(--ink);
-  border: 2.5px solid var(--border);
-  box-shadow: 3px 3px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 2px 2px 0px var(--shadow);
   border-radius: 9999px;
   transition: box-shadow 0.15s ease;
 }
 .pill-search:focus {
   outline: none;
-  box-shadow: 3px 3px 0px var(--accent-4);
+  box-shadow: 2px 2px 0px var(--accent-4);
 }
 .pill-search::placeholder {
   color: var(--muted);
@@ -437,8 +442,8 @@ body {
 
 /* Folder tab top switcher */
 .folder-tab-active {
-  border: 2.5px solid var(--border);
-  box-shadow: 3px 3px 0px var(--shadow);
+  border: 1.5px solid var(--border);
+  box-shadow: 2px 2px 0px var(--shadow);
   transform: translateY(-2px);
 }
 

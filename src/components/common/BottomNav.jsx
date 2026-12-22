@@ -40,6 +40,17 @@ const NAV_ITEMS = [
     acc: 't-a5',
     icon: <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />,
   },
+  {
+    id: 'mind',
+    label: 'Mind',
+    acc: 't-a4',
+    icon: (
+      <>
+        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.04Z" />
+        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.04Z" />
+      </>
+    ),
+  },
 ];
 
 export default function BottomNav() {
@@ -47,9 +58,9 @@ export default function BottomNav() {
 
   return (
     <div className="absolute bottom-3 inset-x-3 z-30 flex items-center gap-2 pointer-events-none">
-      {/* Floating Rounded 4-Tab Pill Dock */}
-      <nav className="pointer-events-auto flex-1 t-surface border-[2.5px] t-border rounded-full shadow-[4px_4px_0px_var(--shadow)] px-1.5 py-1.5">
-        <div className="grid grid-cols-4 items-center">
+      {/* Floating Rounded 5-Tab Pill Dock */}
+      <nav className="pointer-events-auto flex-1 t-surface border-[1.5px] t-border rounded-full shadow-[2px_3px_0px_var(--shadow)] px-1.5 py-1.5">
+        <div className="grid grid-cols-5 items-center">
           {NAV_ITEMS.map((n) => {
             const active = state.activeTab === n.id;
             return (
@@ -61,7 +72,7 @@ export default function BottomNav() {
               >
                 <span
                   className={`w-9 h-7 rounded-full flex items-center justify-center transition-all ${
-                    active ? `${n.acc} border-2 t-border shadow-[1.5px_1.5px_0px_var(--shadow)]` : ''
+                    active ? `${n.acc} border-[1.5px] t-border shadow-[1px_1px_0px_var(--shadow)]` : ''
                   }`}
                 >
                   <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -80,7 +91,7 @@ export default function BottomNav() {
         type="button"
         onClick={() => openQuickAdd()}
         aria-label="Quick Add"
-        className="pointer-events-auto shrink-0 w-[52px] h-[52px] rounded-full t-a1 border-[2.5px] t-border shadow-[3.5px_3.5px_0px_var(--shadow)] active:translate-x-[2px] active:translate-y-[2px] flex items-center justify-center"
+        className="pointer-events-auto shrink-0 w-[52px] h-[52px] rounded-full t-a1 border-[1.5px] t-border shadow-[2px_3px_0px_var(--shadow)] active:translate-x-[1.5px] active:translate-y-[1.5px] flex items-center justify-center"
       >
         <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />

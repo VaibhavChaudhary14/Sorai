@@ -71,6 +71,20 @@ export function createDefaultAccountData(profile = {}) {
     trips: [],
 
     visions: [],
+
+    mindSubTab: 'wellbeing',
+    screenTime: {
+      date: TODAY_STR,
+      seconds: 0,
+      goalMinutes: 30,
+      breaksTaken: 0,
+      weekMinutes: [0, 0, 0, 0, 0, 0, 0],
+    },
+    gameStats: {
+      bestScore: 0,
+      gamesPlayed: 0,
+      twoPlayerWins: { p1: 0, p2: 0 },
+    },
   };
 }
 

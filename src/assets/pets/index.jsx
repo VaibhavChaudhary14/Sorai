@@ -6,6 +6,8 @@ import Nori from './Nori';
 import Ziggy from './Ziggy';
 import PetAccessories from './PetAccessories';
 
+import { playPetVoice } from '../../services/petVoice';
+
 export { Pip, Mochi, Boba, Pebble, Nori, Ziggy, PetAccessories };
 
 export const PET_COMPONENTS = {
@@ -43,10 +45,16 @@ export const PET_PERSONALITIES = [
   { id: 'gremlin', label: 'Chaotic Gremlin', emoji: '⚡', desc: 'Playful mischief & bold dares.' },
 ];
 
-export function PetAvatar({ species = 'pip', accessory = 'none', sizeClass = 'w-12 h-12', extraClass = 'pet-idle' }) {
+export function PetAvatar({ species = 'pip', accessory = 'none', sizeClass = 'w-12 h-12', extraClass = 'pet-idle', playSound = true }) {
   const Body = PET_COMPONENTS[species] || Ziggy;
   return (
-    <svg className={`${sizeClass} ${extraClass} shrink-0`} viewBox="-2 -2 68 68" fill="none" aria-label={species}>
+    <svg
+      onClick={playSound ? () => playPetVoice(species) : undefined}
+      className={`${sizeClass} ${extraClass} shrink-0 ${playSound ? 'cursor-pointer' : ''}`}
+      viewBox="-2 -2 68 68"
+      fill="none"
+      aria-label={species}
+    >
       <Body />
       <PetAccessories accessory={accessory} />
     </svg>
