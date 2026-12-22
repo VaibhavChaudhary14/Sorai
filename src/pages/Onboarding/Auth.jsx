@@ -7,6 +7,8 @@ export default function Auth() {
   const { obAuthMode, setObAuthMode, obDraft, setObDraft, setObStep, signIn, signInWithGoogle, sendPasswordReset, openModal } = useApp();
   const [siEmail, setSiEmail] = useState('');
   const [siPin, setSiPin] = useState('');
+  const [showSignupPass, setShowSignupPass] = useState(false);
+  const [showSigninPass, setShowSigninPass] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
 
   const handleSignup = (e) => {
@@ -130,19 +132,29 @@ export default function Auth() {
             />
           </div>
           <div>
-            <label htmlFor="signup-password" className="block text-[11px] font-display font-bold uppercase mb-1">Password (min 12 chars)</label>
-            <input
-              id="signup-password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={12}
-              value={obDraft.pin}
-              onChange={(e) => setObDraft((prev) => ({ ...prev, pin: e.target.value }))}
-              placeholder="••••••••••••"
-              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
-            />
+            <label htmlFor="signup-password" className="block text-[11px] font-display font-bold uppercase mb-1">Password (min 8 chars)</label>
+            <div className="relative">
+              <input
+                id="signup-password"
+                name="password"
+                type={showSignupPass ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={obDraft.pin}
+                onChange={(e) => setObDraft((prev) => ({ ...prev, pin: e.target.value }))}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 pr-16 rounded-full neo-input text-xs font-bold"
+              />
+              <button
+                type="button"
+                onClick={() => setShowSignupPass((v) => !v)}
+                aria-label={showSignupPass ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase t-muted hover:t-ink"
+              >
+                {showSignupPass ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
           <label htmlFor="signup-consent" className="flex items-start gap-2 text-[11px] font-medium t-muted cursor-pointer">
             <input
@@ -188,17 +200,27 @@ export default function Auth() {
           </div>
           <div>
             <label htmlFor="signin-password" className="block text-[11px] font-display font-bold uppercase mb-1">Password</label>
-            <input
-              id="signin-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={siPin}
-              onChange={(e) => setSiPin(e.target.value)}
-              placeholder="••••••"
-              className="w-full px-3.5 py-2.5 rounded-full neo-input text-xs font-bold"
-            />
+            <div className="relative">
+              <input
+                id="signin-password"
+                name="password"
+                type={showSigninPass ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={siPin}
+                onChange={(e) => setSiPin(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 pr-16 rounded-full neo-input text-xs font-bold"
+              />
+              <button
+                type="button"
+                onClick={() => setShowSigninPass((v) => !v)}
+                aria-label={showSigninPass ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase t-muted hover:t-ink"
+              >
+                {showSigninPass ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
           <button type="submit" className="w-full py-3 rounded-full t-a2 neo-btn font-display font-bold text-sm">
             Sign In to My World →
