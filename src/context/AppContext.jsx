@@ -674,19 +674,23 @@ export function AppProvider({ children }) {
       try {
         const idToken = await signInWithGoogleNative(webClientId);
         if (idToken) {
-          const { error } = await supabase.auth.signInWithIdToken({
+          const { data: idData, error } = await supabase.auth.signInWithIdToken({
             provider: 'google',
             token: idToken,
           });
           if (error) {
+            console.error('[SoraiAuth] signInWithIdToken error:', error.message);
             showToast(error.message || 'Google sign-in failed.');
+          } else if (idData?.user) {
+            showToast('Signed in with Google!');
           }
           return;
         }
       } catch (err) {
         const msg = String(err?.message || '');
+        console.warn('[SoraiAuth] Native Google sign-in error:', msg);
         if (msg.includes('CANCELLED')) return;
-        // Fall back to in-app Chrome Custom Tab OAuth if Credential Manager has no Android client SHA-1 yet
+        // Fall back to in-app Chrome Custom Tab OAuth if Credential Manager fails
       }
 
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -700,7 +704,12 @@ export function AppProvider({ children }) {
         showToast(error?.message || 'Could not start Google sign-in.');
         return;
       }
-      await openExternalUrl(data.url);
+      try {
+        await openExternalUrl(data.url);
+      } catch (err) {
+        console.error('[SoraiAuth] openExternalUrl error:', err);
+        showToast('Could not open Google sign-in.');
+      }
       return;
     }
     const { error } = await supabase.auth.signInWithOAuth({
