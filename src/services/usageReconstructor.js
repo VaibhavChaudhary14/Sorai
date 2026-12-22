@@ -40,34 +40,44 @@ export function reconstructUsage({
   apps = {},
   startTime,
   endTime,
+  clearedAt = 0,
+  launcherPackage = '',
   ignoredPackages = IGNORED_PACKAGES,
 }) {
-  const sorted = [...events]
-    .filter((e) => e && typeof e.timeStamp === 'number' && e.timeStamp >= startTime && e.timeStamp <= endTime)
-    .sort((a, b) => a.timeStamp - b.timeStamp);
+  const ignored = new Set(ignoredPackages);
+  if (launcherPackage) ignored.add(launcherPackage);
+
+  const effectiveStart = clearedAt > 0 ? Math.max(startTime, clearedAt) : startTime;
+  const sorted = effectiveStart >= endTime
+    ? []
+    : [...events]
+        .filter((e) => e && typeof e.timeStamp === 'number' && e.timeStamp <= endTime)
+        .sort((a, b) => a.timeStamp - b.timeStamp);
 
   const sessions = [];
   const hourlyAppMs = Array.from({ length: 24 }, () => ({}));
   const hourlyTotalMs = Array(24).fill(0);
 
   let activePkg = null;
+  let activeClass = '';
   let activeStart = 0;
   let screenInteractive = true;
   let pickups = 0;
 
   const closeActive = (closeTs) => {
     if (!activePkg) return;
-    const clampedEnd = Math.min(endTime, Math.max(activeStart, closeTs));
-    const duration = clampedEnd - activeStart;
+    const clampedStart = Math.max(effectiveStart, activeStart);
+    const clampedEnd = Math.min(endTime, Math.max(clampedStart, closeTs));
+    const duration = clampedEnd - clampedStart;
     if (duration > 0 && duration <= 24 * 60 * 60 * 1000) {
       sessions.push({
         packageName: activePkg,
-        startTime: activeStart,
+        startTime: clampedStart,
         endTime: clampedEnd,
         durationMs: duration,
       });
 
-      let cur = activeStart;
+      let cur = clampedStart;
       while (cur < clampedEnd) {
         const d = new Date(cur);
         const h = d.getHours();
@@ -80,14 +90,16 @@ export function reconstructUsage({
       }
     }
     activePkg = null;
+    activeClass = '';
     activeStart = 0;
   };
 
   for (const ev of sorted) {
-    const { eventType, packageName, timeStamp } = ev;
+    const { eventType, packageName, timeStamp, className = '' } = ev;
+    const inWindow = timeStamp >= effectiveStart;
 
-    if (eventType === USAGE_EVENT.SCREEN_INTERACTIVE) {
-      if (!screenInteractive) {
+    if (eventType === USAGE_EVENT.SCREEN_INTERACTIVE || eventType === USAGE_EVENT.KEYGUARD_HIDDEN) {
+      if (inWindow && !screenInteractive) {
         pickups += 1;
       }
       screenInteractive = true;
@@ -110,32 +122,35 @@ export function reconstructUsage({
       continue;
     }
 
-    if (!packageName || ignoredPackages.has(packageName)) continue;
+    if (!packageName || ignored.has(packageName)) continue;
 
     if (eventType === USAGE_EVENT.ACTIVITY_RESUMED) {
+      // Do not count lockscreen/alarm/background ACTIVITY_RESUMED while screen is non-interactive
+      if (!screenInteractive) continue;
       if (activePkg === packageName) {
-        // Multiple activities in same app or duplicate resume: keep existing session open
+        // Sub-activity transition inside the same app: update activeClass and keep session open
+        if (className) activeClass = className;
         continue;
       }
       if (activePkg) {
         closeActive(timeStamp);
       }
       activePkg = packageName;
+      activeClass = className;
       activeStart = timeStamp;
-      screenInteractive = true;
       continue;
     }
 
     if (eventType === USAGE_EVENT.ACTIVITY_PAUSED || eventType === USAGE_EVENT.ACTIVITY_STOPPED) {
-      if (activePkg === packageName) {
+      if (activePkg === packageName && (!className || !activeClass || className === activeClass)) {
         closeActive(timeStamp);
       }
     }
   }
 
   // Handle missing background event at the end of the window safely
-  if (activePkg) {
-    const cappedEnd = Math.min(endTime, activeStart + MAX_MISSING_BG_MS);
+  if (activePkg && effectiveStart < endTime) {
+    const cappedEnd = Math.min(endTime, Math.max(effectiveStart, activeStart) + MAX_MISSING_BG_MS);
     closeActive(cappedEnd);
   }
 
@@ -162,20 +177,36 @@ export function reconstructUsage({
     rec.launchCount += 1;
     rec.longestSessionMs = Math.max(rec.longestSessionMs, s.durationMs);
     rec.lastTimeUsed = Math.max(rec.lastTimeUsed, s.endTime);
-    distributeToHourlyBuckets(rec.hourlyMs, s.startTime, s.endTime, startTime, endTime);
+    distributeToHourlyBuckets(rec.hourlyMs, s.startTime, s.endTime, effectiveStart, endTime);
   }
 
-  // Reconcile with aggregated UsageStats only when an app had 0 reconstructed event duration
-  for (const st of stats) {
-    if (!st?.packageName || ignoredPackages.has(st.packageName)) continue;
-    const fgMs = Number(st.totalTimeInForeground || 0);
-    if (fgMs <= 0) continue;
-    const rec = ensureApp(st.packageName);
-    if (rec.totalMs === 0) {
-      rec.totalMs = fgMs;
-      rec.launchCount = Math.max(1, rec.launchCount);
+  // Reconcile with aggregated UsageStats only when an app had 0 reconstructed event duration,
+  // its lastTimeUsed falls inside [effectiveStart, endTime], and overlapping daily buckets are clamped.
+  if (effectiveStart < endTime) {
+    for (const st of stats) {
+      if (!st?.packageName || ignored.has(st.packageName)) continue;
+      const fgMs = Number(st.totalTimeInForeground || 0);
+      if (fgMs <= 0) continue;
+      const lastUsed = Number(st.lastTimeUsed || 0);
+      if (lastUsed > 0 && (lastUsed <= effectiveStart || lastUsed > endTime)) continue;
+      const bucketEnd = Number(st.lastTimeStamp || 0);
+      if (bucketEnd > 0 && bucketEnd <= effectiveStart) continue;
+
+      const bucketStart = Number(st.firstTimeStamp || 0);
+      const overlapUpper = Math.min(endTime, lastUsed > 0 ? lastUsed : bucketEnd || endTime);
+      const maxWindowMs =
+        bucketStart > 0 && bucketStart < effectiveStart
+          ? Math.max(0, overlapUpper - effectiveStart)
+          : Math.max(0, endTime - effectiveStart);
+      if (maxWindowMs <= 0) continue;
+
+      const rec = ensureApp(st.packageName);
+      if (rec.totalMs === 0) {
+        rec.totalMs = Math.min(fgMs, maxWindowMs);
+        rec.launchCount = Math.max(1, rec.launchCount);
+      }
+      rec.lastTimeUsed = Math.max(rec.lastTimeUsed, lastUsed);
     }
-    rec.lastTimeUsed = Math.max(rec.lastTimeUsed, Number(st.lastTimeUsed || 0));
   }
 
   const appList = [...appMap.values()]

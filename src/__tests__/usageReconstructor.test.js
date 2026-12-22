@@ -62,6 +62,7 @@ describe('usageReconstructor', () => {
     const events = [
       { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base },
       { packageName: 'android', eventType: USAGE_EVENT.DEVICE_SHUTDOWN, timeStamp: base + 8 * MIN },
+      { packageName: 'android', eventType: USAGE_EVENT.DEVICE_STARTUP, timeStamp: base + 29 * MIN },
       { packageName: 'com.app.b', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base + 30 * MIN },
       // missing PAUSED for com.app.b; window ends at +4h, capped at 2h
     ];
@@ -112,5 +113,123 @@ describe('usageReconstructor', () => {
     expect(insight).toContain('YouTube accounted for 50%');
     expect(insight).toContain('21:00');
     expect(insight).toContain('up 20m vs yesterday');
+  });
+
+  it('captures midnight-crossing sessions via pre-window lookback without counting yesterday minutes', () => {
+    const dayStart = new Date(2026, 11, 23, 0, 0, 0, 0).getTime();
+    const dayEnd = new Date(2026, 11, 24, 0, 0, 0, 0).getTime();
+    const preMidnightResume = dayStart - 10 * MIN;
+    const postMidnightPause = dayStart + 15 * MIN;
+    const events = [
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: preMidnightResume },
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: postMidnightPause },
+    ];
+    const res = reconstructUsage({ events, startTime: dayStart, endTime: dayEnd });
+
+    expect(res.totalScreenTimeMs).toBe(15 * MIN);
+    expect(res.hourly[0].totalMs).toBe(15 * MIN);
+  });
+
+  it('counts pickups on KEYGUARD_HIDDEN when screen was non-interactive and ignores stale UsageStats buckets', () => {
+    const events = [
+      { packageName: 'android', eventType: USAGE_EVENT.SCREEN_NON_INTERACTIVE, timeStamp: base - 5 * MIN },
+      { packageName: 'android', eventType: USAGE_EVENT.KEYGUARD_HIDDEN, timeStamp: base + 2 * MIN },
+    ];
+    const res = reconstructUsage({
+      events,
+      stats: [
+        { packageName: 'com.stale.app', totalTimeInForeground: 30 * MIN, lastTimeUsed: base - 10 * MIN },
+      ],
+      startTime: base,
+      endTime: end,
+    });
+
+    expect(res.pickups).toBe(1);
+    expect(res.totalScreenTimeMs).toBe(0);
+    expect(res.apps.length).toBe(0);
+  });
+
+  it('clamps partially overlapping UsageStats daily buckets so yesterday usage does not leak into today', () => {
+    const dayStart = new Date(2026, 11, 23, 0, 0, 0, 0).getTime();
+    const dayEnd = new Date(2026, 11, 24, 0, 0, 0, 0).getTime();
+    const res = reconstructUsage({
+      events: [],
+      stats: [
+        {
+          packageName: 'com.overlap.app',
+          totalTimeInForeground: 180 * MIN,
+          firstTimeStamp: dayStart - 12 * 60 * MIN,
+          lastTimeStamp: dayStart + 10 * MIN,
+          lastTimeUsed: dayStart + 10 * MIN,
+        },
+      ],
+      startTime: dayStart,
+      endTime: dayEnd,
+    });
+
+    expect(res.totalScreenTimeMs).toBe(10 * MIN);
+    expect(res.apps[0].totalMs).toBe(10 * MIN);
+  });
+
+  it('excludes pre-clear usage when clearedAt is set and prevents refresh from restoring cleared history', () => {
+    const clearedAt = base + 20 * MIN;
+    const events = [
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base },
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: base + 15 * MIN },
+      { packageName: 'com.app.b', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base + 25 * MIN },
+      { packageName: 'com.app.b', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: base + 35 * MIN },
+    ];
+    const stats = [
+      { packageName: 'com.app.a', totalTimeInForeground: 15 * MIN, lastTimeUsed: base + 15 * MIN },
+    ];
+
+    const afterClear = reconstructUsage({ events, stats, startTime: base, endTime: end, clearedAt });
+    expect(afterClear.totalScreenTimeMs).toBe(10 * MIN);
+    expect(afterClear.apps.length).toBe(1);
+    expect(afterClear.apps[0].packageName).toBe('com.app.b');
+
+    const fullDayCleared = reconstructUsage({ events, stats, startTime: base, endTime: end, clearedAt: end });
+    expect(fullDayCleared.totalScreenTimeMs).toBe(0);
+    expect(fullDayCleared.apps.length).toBe(0);
+  });
+
+  it('ignores ACTIVITY_RESUMED while screen is non-interactive (prevents overnight Clock ghost sessions)', () => {
+    const events = [
+      { packageName: 'android', eventType: USAGE_EVENT.SCREEN_NON_INTERACTIVE, timeStamp: base },
+      { packageName: 'com.android.deskclock', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base + 10 * MIN },
+      { packageName: 'android', eventType: USAGE_EVENT.SCREEN_INTERACTIVE, timeStamp: base + 180 * MIN },
+    ];
+    const res = reconstructUsage({ events, startTime: base, endTime: end });
+    expect(res.totalScreenTimeMs).toBe(0);
+    expect(res.apps.length).toBe(0);
+  });
+
+  it('keeps multi-activity app session open when an older activity pauses after a newer activity resumes', () => {
+    const events = [
+      { packageName: 'com.instagram.android', className: 'MainActivity', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base },
+      { packageName: 'com.instagram.android', className: 'ModalActivity', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base + 1 * MIN },
+      { packageName: 'com.instagram.android', className: 'MainActivity', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: base + 1 * MIN + 1000 },
+      { packageName: 'com.instagram.android', className: 'ModalActivity', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: base + 20 * MIN },
+    ];
+    const res = reconstructUsage({ events, startTime: base, endTime: end });
+    expect(res.totalScreenTimeMs).toBe(20 * MIN);
+    expect(res.totalLaunches).toBe(1);
+  });
+
+  it('excludes the device home launcher package from usage totals', () => {
+    const events = [
+      { packageName: 'com.bbk.launcher2', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base },
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_RESUMED, timeStamp: base + 5 * MIN },
+      { packageName: 'com.app.a', eventType: USAGE_EVENT.ACTIVITY_PAUSED, timeStamp: base + 15 * MIN },
+    ];
+    const res = reconstructUsage({
+      events,
+      launcherPackage: 'com.bbk.launcher2',
+      startTime: base,
+      endTime: end,
+    });
+    expect(res.totalScreenTimeMs).toBe(10 * MIN);
+    expect(res.apps.length).toBe(1);
+    expect(res.apps[0].packageName).toBe('com.app.a');
   });
 });

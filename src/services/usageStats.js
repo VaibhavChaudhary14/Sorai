@@ -32,9 +32,21 @@ export function getLocalDayRange(daysAgo = 0) {
   return { startTime: start, endTime: end };
 }
 
-export async function getAndroidUsageSummary(daysAgo = 0) {
+export async function openExternalUrl(url) {
+  if (!Capacitor.isNativePlatform()) return;
+  await UsageStatsNative.openExternalUrl({ url });
+}
+
+export async function getAndroidUsageSummary(daysAgo = 0, { clearedAt = 0 } = {}) {
   if (!isNativeUsageSupported()) return { granted: false, summary: null };
   const { startTime, endTime } = getLocalDayRange(daysAgo);
+  if (clearedAt >= endTime) {
+    const granted = await hasUsagePermission();
+    return {
+      granted,
+      summary: granted ? reconstructUsage({ events: [], stats: [], apps: {}, startTime, endTime, clearedAt }) : null,
+    };
+  }
   const raw = await UsageStatsNative.getUsageData({ startTime, endTime });
   if (!raw?.granted) {
     return { granted: false, summary: null };
@@ -45,6 +57,8 @@ export async function getAndroidUsageSummary(daysAgo = 0) {
     apps: raw.apps || {},
     startTime,
     endTime,
+    clearedAt,
+    launcherPackage: raw.launcherPackage || '',
   });
   return { granted: true, summary };
 }

@@ -18,6 +18,7 @@ import {
 } from '../services/sync';
 import { generatePetReflection } from '../services/gemini';
 import { isMorningReflectionDue, scheduleMorningPetNotification } from '../services/notifications';
+import { openExternalUrl } from '../services/usageStats';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
 import { getPetQuip, spawnConfetti } from '../services/helpers';
 import { useTheme } from './ThemeContext';
@@ -632,13 +633,53 @@ export function AppProvider({ children }) {
     updateState({ onboarded: false });
   }, [closeModal, state, updateState]);
 
+  // Handle native Android OAuth deep-link callback (com.sorai.app://auth/callback)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !Capacitor.isNativePlatform()) return;
+    const handleOAuthCallback = async (e) => {
+      const rawUrl = e?.detail?.url;
+      if (!rawUrl || !rawUrl.startsWith('com.sorai.app://auth')) return;
+      try {
+        const parsed = new URL(rawUrl.replace('com.sorai.app://', 'https://sorai.local/'));
+        const code = parsed.searchParams.get('code');
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) showToast(error.message || 'Google sign-in failed.');
+          return;
+        }
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+        const access_token = hashParams.get('access_token');
+        const refresh_token = hashParams.get('refresh_token');
+        if (access_token && refresh_token) {
+          const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+          if (error) showToast(error.message || 'Google sign-in failed.');
+        }
+      } catch {
+        showToast('Could not complete Google sign-in.');
+      }
+    };
+    window.addEventListener('sorai-oauth-callback', handleOAuthCallback);
+    return () => window.removeEventListener('sorai-oauth-callback', handleOAuthCallback);
+  }, [showToast]);
+
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       showToast('Google sign-in requires Supabase configuration.');
       return;
     }
     if (Capacitor.isNativePlatform()) {
-      showToast('Use Email Sign-In / Sign-Up in the Android app (Google OAuth requires external browser).');
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: 'com.sorai.app://auth/callback',
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error || !data?.url) {
+        showToast(error?.message || 'Could not start Google sign-in.');
+        return;
+      }
+      await openExternalUrl(data.url);
       return;
     }
     const { error } = await supabase.auth.signInWithOAuth({

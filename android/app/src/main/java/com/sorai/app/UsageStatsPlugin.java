@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Process;
@@ -63,9 +64,14 @@ public class UsageStatsPlugin extends Plugin {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
         } catch (Exception e) {
-            Intent fallback = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-            fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(fallback);
+            try {
+                Intent fallback = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(fallback);
+            } catch (Exception ex) {
+                call.reject("Unable to open Usage Access settings", ex);
+                return;
+            }
         }
         call.resolve();
     }
@@ -96,7 +102,9 @@ public class UsageStatsPlugin extends Plugin {
         Map<String, String> appNames = new HashMap<>();
 
         JSArray eventsArr = new JSArray();
-        UsageEvents usageEvents = usm.queryEvents(startTime, endTime);
+        // Include a 6-hour lookback so sessions/screen state crossing midnight into startTime are preserved
+        long lookbackStart = Math.max(0L, startTime - 6L * 60L * 60L * 1000L);
+        UsageEvents usageEvents = usm.queryEvents(lookbackStart, endTime);
         UsageEvents.Event event = new UsageEvents.Event();
         while (usageEvents != null && usageEvents.hasNextEvent()) {
             usageEvents.getNextEvent(event);
@@ -143,10 +151,41 @@ public class UsageStatsPlugin extends Plugin {
         ret.put("granted", true);
         ret.put("startTime", startTime);
         ret.put("endTime", endTime);
+        ret.put("launcherPackage", getLauncherPackage(pm));
         ret.put("events", eventsArr);
         ret.put("stats", statsArr);
         ret.put("apps", appsMap);
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openExternalUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url == null || !url.startsWith("https://")) {
+            call.reject("Invalid OAuth URL");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open browser", e);
+        }
+    }
+
+    private String getLauncherPackage(PackageManager pm) {
+        try {
+            Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+            homeIntent.addCategory(Intent.CATEGORY_HOME);
+            ResolveInfo info = pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY);
+            if (info != null && info.activityInfo != null) {
+                return info.activityInfo.packageName;
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
     }
 
     private String resolveAppName(PackageManager pm, String packageName) {

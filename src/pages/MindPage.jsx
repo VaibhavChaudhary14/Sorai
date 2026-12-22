@@ -153,17 +153,20 @@ export default function MindPage() {
       const granted = await hasUsagePermission();
       setUsagePerm(granted);
       if (granted) {
+        const clearedAt = st.clearedAt || 0;
         const [todayRes, yestRes] = await Promise.all([
-          getAndroidUsageSummary(0),
-          getAndroidUsageSummary(1),
+          getAndroidUsageSummary(0, { clearedAt }),
+          getAndroidUsageSummary(1, { clearedAt }),
         ]);
         if (todayRes.granted) setTodayUsage(todayRes.summary);
         if (yestRes.granted && yestRes.summary) setYesterdayMs(yestRes.summary.totalScreenTimeMs || 0);
       }
+    } catch {
+      showToast('Could not read Android usage stats');
     } finally {
       setUsageLoading(false);
     }
-  }, [isAndroidNative]);
+  }, [isAndroidNative, showToast, st.clearedAt]);
 
   useEffect(() => {
     if (subTab === 'wellbeing' && isAndroidNative) {
@@ -536,6 +539,40 @@ export default function MindPage() {
               {breakLeft > 0 ? `Breathing (${breakLeft}s)...` : 'Start 1-Min Mindful Break (+1 ❤️)'}
             </button>
           </PinnedCard>
+
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                updateState({
+                  screenTime: {
+                    date: TODAY_STR,
+                    seconds: 0,
+                    goalMinutes: goalMins,
+                    breaksTaken: 0,
+                    weekMinutes: [0, 0, 0, 0, 0, 0, 0],
+                    clearedAt: Date.now(),
+                  },
+                });
+                setTodayUsage({
+                  totalScreenTimeMs: 0,
+                  totalLaunches: 0,
+                  pickups: 0,
+                  mostUsedApp: null,
+                  apps: [],
+                  hourly: Array.from({ length: 24 }, (_, hour) => ({ hour, totalMs: 0, topApps: [] })),
+                  sessions: [],
+                });
+                setYesterdayMs(0);
+                setSelectedHour(null);
+                setSelectedApp(null);
+                showToast('Local usage history cleared');
+              }}
+              className="px-3.5 py-1.5 rounded-full t-surface-2 border-[1.5px] t-border text-[10px] font-display font-bold t-muted"
+            >
+              Clear Local Usage History
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-3.5">
