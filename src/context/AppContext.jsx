@@ -18,7 +18,7 @@ import {
 } from '../services/sync';
 import { generatePetReflection } from '../services/gemini';
 import { isMorningReflectionDue, scheduleMorningPetNotification } from '../services/notifications';
-import { openExternalUrl } from '../services/usageStats';
+import { openExternalUrl, signInWithGoogleNative } from '../services/usageStats';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
 import { getPetQuip, spawnConfetti } from '../services/helpers';
 import { useTheme } from './ThemeContext';
@@ -668,6 +668,27 @@ export function AppProvider({ children }) {
       return;
     }
     if (Capacitor.isNativePlatform()) {
+      const webClientId =
+        import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ||
+        '793984515661-ondl4otj6bib8o0bp0u8pf1i3iausv8k.apps.googleusercontent.com';
+      try {
+        const idToken = await signInWithGoogleNative(webClientId);
+        if (idToken) {
+          const { error } = await supabase.auth.signInWithIdToken({
+            provider: 'google',
+            token: idToken,
+          });
+          if (error) {
+            showToast(error.message || 'Google sign-in failed.');
+          }
+          return;
+        }
+      } catch (err) {
+        const msg = String(err?.message || '');
+        if (msg.includes('CANCELLED')) return;
+        // Fall back to in-app Chrome Custom Tab OAuth if Credential Manager has no Android client SHA-1 yet
+      }
+
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

@@ -37,6 +37,12 @@ export async function openExternalUrl(url) {
   await UsageStatsNative.openExternalUrl({ url });
 }
 
+export async function signInWithGoogleNative(webClientId) {
+  if (!Capacitor.isNativePlatform()) return null;
+  const res = await UsageStatsNative.signInWithGoogleNative({ webClientId });
+  return res?.idToken || null;
+}
+
 export async function getAndroidUsageSummary(daysAgo = 0, { clearedAt = 0 } = {}) {
   if (!isNativeUsageSupported()) return { granted: false, summary: null };
   const { startTime, endTime } = getLocalDayRange(daysAgo);

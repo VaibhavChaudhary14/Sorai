@@ -11,8 +11,20 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.CancellationSignal;
 import android.os.Process;
 import android.provider.Settings;
+
+import androidx.annotation.NonNull;
+import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -20,10 +32,13 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "UsageStats")
 public class UsageStatsPlugin extends Plugin {
@@ -159,6 +174,60 @@ public class UsageStatsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void signInWithGoogleNative(PluginCall call) {
+        String webClientId = call.getString("webClientId", "");
+        if (webClientId == null || webClientId.isEmpty()) {
+            call.reject("Missing Google Web Client ID");
+            return;
+        }
+        try {
+            CredentialManager credentialManager = CredentialManager.create(getActivity());
+            GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(webClientId).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(option)
+                .build();
+
+            credentialManager.getCredentialAsync(
+                getActivity(),
+                request,
+                new CancellationSignal(),
+                Executors.newSingleThreadExecutor(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        Credential cred = result.getCredential();
+                        if (cred instanceof CustomCredential &&
+                            cred.getType().equals(GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)) {
+                            try {
+                                GoogleIdTokenCredential googleCred = GoogleIdTokenCredential.createFrom(cred.getData());
+                                JSObject ret = new JSObject();
+                                ret.put("idToken", googleCred.getIdToken());
+                                call.resolve(ret);
+                                return;
+                            } catch (Exception e) {
+                                call.reject("Failed to parse Google ID token", e);
+                                return;
+                            }
+                        }
+                        call.reject("Unsupported credential type");
+                    }
+
+                    @Override
+                    public void onError(@NonNull GetCredentialException e) {
+                        if (e instanceof GetCredentialCancellationException) {
+                            call.reject("CANCELLED", e);
+                        } else {
+                            call.reject("NATIVE_AUTH_FAILED: " + e.getMessage(), e);
+                        }
+                    }
+                }
+            );
+        } catch (Exception e) {
+            call.reject("NATIVE_AUTH_FAILED: " + e.getMessage(), e);
+        }
+    }
+
+    @PluginMethod
     public void openExternalUrl(PluginCall call) {
         String url = call.getString("url", "");
         if (url == null || !url.startsWith("https://")) {
@@ -166,12 +235,20 @@ public class UsageStatsPlugin extends Plugin {
             return;
         }
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
+            CustomTabsIntent customTabsIntent = new CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build();
+            customTabsIntent.launchUrl(getActivity(), Uri.parse(url));
             call.resolve();
         } catch (Exception e) {
-            call.reject("Could not open browser", e);
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(intent);
+                call.resolve();
+            } catch (Exception ex) {
+                call.reject("Could not open browser", ex);
+            }
         }
     }
 
