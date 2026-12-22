@@ -181,6 +181,7 @@ public class UsageStatsPlugin extends Plugin {
             return;
         }
         try {
+            final long startedAt = System.currentTimeMillis();
             CredentialManager credentialManager = CredentialManager.create(getActivity());
             GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(webClientId).build();
             GetCredentialRequest request = new GetCredentialRequest.Builder()
@@ -214,7 +215,8 @@ public class UsageStatsPlugin extends Plugin {
 
                     @Override
                     public void onError(@NonNull GetCredentialException e) {
-                        if (e instanceof GetCredentialCancellationException) {
+                        long elapsed = System.currentTimeMillis() - startedAt;
+                        if (e instanceof GetCredentialCancellationException && elapsed >= 600) {
                             call.reject("CANCELLED", e);
                         } else {
                             call.reject("NATIVE_AUTH_FAILED: " + e.getMessage(), e);
